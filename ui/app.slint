@@ -1,0 +1,253 @@
+import { Button, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+
+#[edition = "1.19"]
+export component MainWindow inherits Window {
+    title: "超能科技";
+    width: 980px;
+    height: 720px;
+    min-width: 360px;
+    min-height: 620px;
+    background: #081321;
+
+    in-out property <string> active-page: "home";
+    in-out property <string> connection-status: "正在检查云端连接…";
+    in-out property <int> monthly-count: 0;
+    in-out property <string> monthly-summary: "点击“刷新云端数据”获取最新投稿状态。";
+    in-out property <string> feedback-status: "反馈会通过现有超能科技后端提交。";
+
+    callback refresh-requested();
+    callback feedback-submitted(string, string);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 68px;
+            background: #102039;
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 12px;
+
+                Text {
+                    text: "超能科技";
+                    color: #e9f4ff;
+                    font-size: 25px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: "NATIVE";
+                    color: #4cc9dc;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+
+                Rectangle { }
+
+                Text {
+                    text: "Windows  ·  Android";
+                    color: #9fb2cc;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 52px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
+            background: #0d1a2c;
+
+            Button {
+                text: "首页";
+                clicked => { root.active-page = "home"; }
+            }
+            Button {
+                text: "月刊记录";
+                clicked => { root.active-page = "monthly"; }
+            }
+            Button {
+                text: "意见反馈";
+                clicked => { root.active-page = "feedback"; }
+            }
+            Button {
+                text: "刷新云端数据";
+                clicked => { root.refresh-requested(); }
+            }
+        }
+
+        ScrollView {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+
+                if root.active-page == "home": VerticalLayout {
+                    spacing: 14px;
+
+                    Text {
+                        text: "欢迎使用超能科技";
+                        color: #f0f6ff;
+                        font-size: 27px;
+                        font-weight: 700;
+                    }
+
+                    Text {
+                        text: "这是独立原生客户端。界面由 Slint 绘制，不加载网站页面，也不使用 WebView。";
+                        color: #a9bad0;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle {
+                        border-width: 1px;
+                        border-color: #24405e;
+                        border-radius: 12px;
+                        background: #11243a;
+                        height: 124px;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text {
+                                text: "云端连接";
+                                color: #a9bad0;
+                                font-size: 13px;
+                            }
+                            Text {
+                                text: root.connection-status;
+                                color: #65d5c4;
+                                font-size: 17px;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                text: "重新检查";
+                                clicked => { root.refresh-requested(); }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        border-width: 1px;
+                        border-color: #24405e;
+                        border-radius: 12px;
+                        background: #11243a;
+                        height: 112px;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text {
+                                text: "月刊投稿记录";
+                                color: #a9bad0;
+                                font-size: 13px;
+                            }
+                            Text {
+                                text: root.monthly-count;
+                                color: #f0f6ff;
+                                font-size: 29px;
+                                font-weight: 700;
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "软件模块";
+                        color: #f0f6ff;
+                        font-size: 19px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "科技内容浏览  ·  世界观与编年史  ·  超科月刊  ·  投稿中心  ·  意见反馈";
+                        color: #a9bad0;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "当前为第一阶段基础版本。文章正文和编年史数据接口将在后续阶段接入。";
+                        color: #e7bd72;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if root.active-page == "monthly": VerticalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: "月刊与投稿记录";
+                        color: #f0f6ff;
+                        font-size: 25px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "以下内容来自现有 monthly-results 云端接口。";
+                        color: #a9bad0;
+                        font-size: 13px;
+                    }
+                    Button {
+                        text: "刷新投稿记录";
+                        clicked => { root.refresh-requested(); }
+                    }
+                    Rectangle {
+                        border-width: 1px;
+                        border-color: #24405e;
+                        border-radius: 12px;
+                        background: #11243a;
+                        min-height: 260px;
+                        VerticalLayout {
+                            padding: 16px;
+                            Text {
+                                text: root.monthly-summary;
+                                color: #d7e6f5;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+
+                if root.active-page == "feedback": VerticalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: "意见反馈";
+                        color: #f0f6ff;
+                        font-size: 25px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "反馈会写入现有 Supabase 数据库，不会新建数据库。";
+                        color: #a9bad0;
+                        font-size: 13px;
+                    }
+
+                    subject-input := LineEdit {
+                        placeholder-text: "反馈主题（2–80 个字符）";
+                    }
+
+                    message-input := TextEdit {
+                        placeholder-text: "请填写反馈内容（10–3000 个字符）";
+                        height: 190px;
+                    }
+
+                    Button {
+                        text: "提交反馈";
+                        clicked => {
+                            root.feedback-submitted(subject-input.text, message-input.text);
+                        }
+                    }
+
+                    Text {
+                        text: root.feedback-status;
+                        color: #65d5c4;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
