@@ -94,7 +94,7 @@ fn _start_app() {
 }
 
 #[cfg(target_os = "android")]
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn start_app() {
     tao::android_binding!(
