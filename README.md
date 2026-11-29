@@ -22,24 +22,11 @@ cargo run
 
 首次启动会在应用窗口中加载网站首页。若页面显示空白，请先用 Edge 打开上面的站点确认网络可访问，再检查 WebView2 Runtime 是否已安装。
 
-## Android 构建
+## Android 构建状态
 
-Android 端从 Slint NativeActivity 切换为 Wry 所需的 Android Activity/Kotlin 桥接结构。请准备 Android Studio、Android SDK、NDK、JDK 和 Rust Android target。
+Android 入口已切换到 Wry 所需的 Activity/Kotlin 桥接方式，并加入 `MainActivity.kt.hbs` 模板和 cargo-mobile2 元数据。Wry 的 Android 方案需要 AppCompatActivity、生成的 Kotlin 桥接类及 Android Gradle 工程，不能继续沿用旧的 Slint NativeActivity / cargo-apk2 启动配置。
 
-```powershell
-rustup target add aarch64-linux-android
-cargo install --git https://github.com/tauri-apps/cargo-mobile2
-cargo mobile init
-cargo android build
-```
-
-初始化时选择 Wry 模板，并使用以下应用标识：
-
-- 应用标识：`com.chaonengkeji.nativeapp`
-- Rust 库名：`chaonengkeji_native`
-- Android Activity：`com.chaonengkeji.nativeapp.MainActivity`
-
-项目中的 `gen/android/.../MainActivity.kt.hbs` 是 Android Activity 模板。cargo-mobile2 负责生成 Android Studio 工程和 Wry 的 Kotlin 桥接文件。当前只配置 ARM64 目标。
+需要 Android Studio、Android SDK、NDK、JDK 和 Rust Android target。Wry 官方移动端模板可用于生成 Android 工程；但本仓库尚未完成 Gradle 工程的最终接线，也未在 Android 设备上构建验证，因此当前不能把它视为可直接安装的 APK。请暂时不要在本仓库直接运行会覆盖 `Cargo.toml` 或 `src/lib.rs` 的模板初始化操作。
 
 ## 网站和后端
 
