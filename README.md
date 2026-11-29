@@ -1,64 +1,39 @@
-# 超能科技原生客户端
+# 超能科技全站客户端
 
-Windows + Android 原生客户端，使用 Rust + Slint。界面由 Slint 编译并绘制，不加载现有网站页面，不使用 WebView、Electron、Tauri 或 PWA。
+Windows + Android 客户端，使用 Rust + Wry，将超能科技网站完整加载在原生应用窗口内。应用不会把页面交给系统外部浏览器打开。
 
-## 已接入功能
+## 当前方案
 
-- 原生首页和页面导航。
-- 月刊文章子页面：只显示审核通过且已成功刊载的投稿，并可阅读正文。
-- 投稿公示子页面：在月刊模块内单独查看投稿状态、处理结果和退回原因。
-- 月刊正文：读取已刊载投稿的结构化内容块，并在原生界面中显示。
-- 投稿审核中心：管理员邮箱密码登录、待审核队列、正文预览、通过并发布、拒绝及原因填写。
-- 管理员令牌只保留在软件进程内存中，退出登录或关闭软件后不持久化。
-- 通过现有 Netlify Function 提交意见反馈。
-- Windows 桌面入口和 Android NativeActivity 入口。
+- Windows：Wry + Tao，使用系统 Microsoft Edge WebView2 Runtime。
+- Android：Wry + Tao，使用 Android System WebView，并通过 Wry 生成的 Android Kotlin 桥接层承载 WebView。
+- 网站入口：`https://gorgeous-nasturtium-6b690c.netlify.app/index.html`。
+- 网站页面、样式、脚本、图片、视频、动画、站内链接、表单和网站已有交互由线上网站提供，客户端不再逐页重写。
+- 允许 HTTP/HTTPS 页面在应用内继续导航；非网页协议不会被加载。
+- 月刊、投稿公示、审核中心、意见反馈等功能以网站当前部署版本为准。
 
-月刊原生阅读目前覆盖 Supabase 投稿系统中已经发布的投稿文章；网站中手工维护的历史期号文章仍由网站静态目录提供，尚未全部迁入原生目录。
+## Windows 运行
 
-## 与现有网站和后端的关系
-
-本客户端继续使用现有 Netlify + Supabase，不创建第二套数据库。
-
-相关 API：
-
-- GET https://chaonengkeji.netlify.app/.netlify/functions/monthly-results?offset=0：投稿状态公示。
-- GET https://chaonengkeji.netlify.app/.netlify/functions/monthly-public?offset=0：已刊载投稿列表。
-- GET https://chaonengkeji.netlify.app/.netlify/functions/monthly-public?id=<uuid>：已刊载投稿正文。
-- GET https://chaonengkeji.netlify.app/.netlify/functions/monthly-review?config=1：读取 Supabase Auth 公共配置。
-- POST https://<supabase-project>/auth/v1/token?grant_type=password：管理员登录。
-- GET/PATCH https://chaonengkeji.netlify.app/.netlify/functions/monthly-review：管理员审核队列、详情和审核操作。
-- POST https://chaonengkeji.netlify.app/.netlify/functions/feedback：提交意见反馈。
-
-审核权限仍由服务端的 Supabase Auth 用户校验和 FEEDBACK_ADMIN_EMAILS 邮箱白名单控制。GitHub Token、Supabase Secret Key / Service Role Key 和 SMTP 密码都只保留在 Netlify 服务端环境变量中，不得打包进客户端。
-
-客户端不持久化邮箱密码或 Access Token。管理员登录令牌只在当前运行进程的内存中使用。
-
-## Windows 本地运行
-
-需要 Rust stable、Windows C++ Build Tools 和网络连接。
+需要 Rust stable、Windows C++ Build Tools，以及 Microsoft Edge WebView2 Runtime。
 
 ```powershell
 cargo check
 cargo run
 ```
 
-## Android APK 构建
+首次启动会在应用窗口中加载网站首页。若页面显示空白，请先用 Edge 打开上面的站点确认网络可访问，再检查 WebView2 Runtime 是否已安装。
 
-需要 Android SDK、Android NDK、JDK，以及 Rust Android target。
+## Android 构建状态
 
-```powershell
-rustup target add aarch64-linux-android
-cargo install cargo-apk2
-cargo apk2 build --target aarch64-linux-android --lib --release
-```
+Android 入口已切换到 Wry 所需的 Activity/Kotlin 桥接方式，并加入 `MainActivity.kt.hbs` 模板和 cargo-mobile2 元数据。Wry 的 Android 方案需要 AppCompatActivity、生成的 Kotlin 桥接类及 Android Gradle 工程，不能继续沿用旧的 Slint NativeActivity / cargo-apk2 启动配置。
 
-当前最低 Android API 设为 26（Android 8.0）。第一阶段只配置 ARM64 APK。
+需要 Android Studio、Android SDK、NDK、JDK 和 Rust Android target。Wry 官方移动端模板可用于生成 Android 工程；但本仓库尚未完成 Gradle 工程的最终接线，也未在 Android 设备上构建验证，因此当前不能把它视为可直接安装的 APK。请暂时不要在本仓库直接运行会覆盖 `Cargo.toml` 或 `src/lib.rs` 的模板初始化操作。
 
-## 依赖版本
+## 网站和后端
 
-- Slint / slint-build 1.19.0
-- reqwest 0.13.5
-- serde 1.0.229
-- serde_json 1.0
+客户端复用现有 Netlify + Supabase 网站及后端，不创建第二套数据库，也不把 Supabase Secret Key、Service Role Key、GitHub Token 或 SMTP 密码放进客户端。
 
-正式公开分发前，应根据项目用途核对 Slint 当前许可要求，并保留所需声明。
+网站需要保持可公开访问。管理员登录、审核权限和数据读写继续由现有网站及服务端进行身份校验。
+
+## 重要说明
+
+这是完整网页容器方案，不是把每个网页转换成 Rust 原生控件。页面内容和功能取决于线上网站部署版本及其网络可用性。Windows/Android 实际运行与 APK 构建仍需在对应开发环境完成验证；仅提交代码不代表已生成可安装 APK。
