@@ -26,8 +26,7 @@ impl ApiClient {
     /// This endpoint returns titles and review states, not full article bodies.
     pub fn get_monthly_results(&self) -> Result<MonthlyResultsResponse, String> {
         let response = self.client
-            .get(format!("{FUNCTIONS_BASE}/monthly-results"))
-            .query(&[("offset", "0")])
+            .get(format!("{FUNCTIONS_BASE}/monthly-results?offset=0"))
             .send()
             .map_err(|error| format!("请求投稿列表失败：{error}"))?
             .error_for_status()
