@@ -65,7 +65,7 @@ fn build_window(event_loop: &EventLoopWindowTarget<()>) -> anyhow::Result<Window
 
 fn build_webview(window: &Window) -> anyhow::Result<WebView> {
     let webview = WebViewBuilder::new()
-        .with_url(HOME_URL)?
+        .with_url(HOME_URL)
         .with_navigation_handler(|url| {
             // Keep normal website navigation inside the application.
             // Reject custom schemes such as intent:, file:, and javascript:.
