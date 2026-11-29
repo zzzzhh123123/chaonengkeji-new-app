@@ -2,49 +2,45 @@
 name = "chaonengkeji-native"
 version = "0.1.0"
 edition = "2024"
-build = "build.rs"
 publish = false
-description = "超能科技 Windows 和 Android 原生客户端"
+description = "超能科技 Windows 和 Android 全站 WebView 客户端"
 
 [lib]
 name = "chaonengkeji_native"
-crate-type = ["cdylib", "rlib"]
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
 name = "chaonengkeji"
 path = "src/main.rs"
 
 [dependencies]
-slint = { version = "1.19.0", features = ["backend-android-activity-06"] }
-reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0"
+anyhow = "1.0"
+log = "0.4"
+wry = "0.57"
+tao = "0.37"
 
-[build-dependencies]
-slint-build = "1.19.0"
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.13"
+jni = "0.21.0"
+paste = "1.0"
 
-[package.metadata.android]
-package = "com.chaonengkeji.nativeapp"
-label = "超能科技"
-apk_name = "chaonengkeji"
-build_targets = ["aarch64-linux-android"]
+[target.'cfg(not(target_os = "android"))'.dependencies]
+env_logger = "0.9.0"
 
-[package.metadata.android.sdk]
-min_sdk_version = 26
-target_sdk_version = 35
+[package.metadata.cargo-android]
+app-activity-name = "com.chaonengkeji.nativeapp.MainActivity"
+app-dependencies = [
+    "androidx.webkit:webkit:1.6.1",
+    "androidx.appcompat:appcompat:1.7.1",
+    "com.google.android.material:material:1.12.0",
+    "androidx.activity:activity-ktx:1.10.1",
+    "androidx.lifecycle:lifecycle-process:2.10.0",
+]
+app-permissions = ["android.permission.INTERNET"]
+app-theme-parent = "Theme.MaterialComponents.DayNight.DarkActionBar"
+vulkan-validation = false
 
-[[package.metadata.android.uses_permission]]
-name = "android.permission.INTERNET"
-
-[[package.metadata.android.application.activity]]
-name = "android.app.NativeActivity"
-exported = true
-config_changes = "orientation|keyboardHidden|screenSize"
-
-[[package.metadata.android.application.activity.meta_data]]
-name = "android.app.lib_name"
-value = "chaonengkeji_native"
-
-[[package.metadata.android.application.activity.intent_filter]]
-actions = ["android.intent.action.MAIN"]
-categories = ["android.intent.category.LAUNCHER"]
+[package.metadata.cargo-android.env-vars]
+WRY_ANDROID_PACKAGE = "com.chaonengkeji.nativeapp"
+WRY_ANDROID_LIBRARY = "chaonengkeji_native"
+WRY_ANDROID_KOTLIN_FILES_OUT_DIR = "<android-project-dir>/app/src/main/kotlin/com/chaonengkeji/nativeapp"
