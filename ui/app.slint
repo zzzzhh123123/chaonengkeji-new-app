@@ -25,6 +25,7 @@ export component MainWindow inherits Window {
     in-out property <string> active-page: "home";
     in-out property <string> connection-status: "正在检查云端连接…";
     in-out property <int> monthly-count: 0;
+    in-out property <string> monthly-subpage: "articles";
     in-out property <string> monthly-summary: "点击刷新获取月刊数据。";
     in-out property <[MonthlyListItem]> monthly-items: [];
     in-out property <string> monthly-detail-title: "";
@@ -100,7 +101,7 @@ export component MainWindow inherits Window {
                 }
                 Button {
                     text: "月刊";
-                    clicked => { root.active-page = "monthly"; }
+                    clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; }
                 }
                 Button {
                     text: "审核中心";
@@ -221,103 +222,152 @@ export component MainWindow inherits Window {
                         font-weight: 700;
                     }
                     Text {
-                        text: "这里只显示已经审核通过并成功刊载的投稿文章。";
+                        text: "月刊阅读与投稿进度查询";
                         color: #a9bad0;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
+
                     HorizontalLayout {
-                        spacing: 10px;
-                        Text {
-                            text: "已刊载投稿：";
-                            color: #65d5c4;
-                            font-size: 14px;
-                            vertical-alignment: center;
-                        }
-                        Rectangle { }
+                        spacing: 8px;
                         Button {
-                            text: "刷新月刊";
-                            clicked => { root.refresh-requested(); }
+                            text: "月刊文章";
+                            clicked => {
+                                root.monthly-subpage = "articles";
+                                root.monthly-detail-title = "";
+                                root.monthly-detail-body = "";
+                            }
+                        }
+                        Button {
+                            text: "投稿公示";
+                            clicked => {
+                                root.monthly-subpage = "public";
+                                root.monthly-detail-title = "";
+                                root.monthly-detail-body = "";
+                            }
                         }
                     }
 
-                    for item in root.monthly-items: Rectangle {
-                        border-width: 1px;
-                        border-color: #24405e;
-                        border-radius: 10px;
-                        background: #11243a;
-                        min-height: 68px;
-
+                    if root.monthly-subpage == "articles": VerticalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "已刊载文章";
+                            color: #c6d8eb;
+                            font-size: 17px;
+                            font-weight: 650;
+                        }
                         HorizontalLayout {
-                            padding: 10px;
                             spacing: 10px;
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: 5px;
-                                Text {
-                                    text: item.title;
-                                    color: #e9f4ff;
-                                    font-size: 15px;
-                                    font-weight: 650;
-                                    wrap: word-wrap;
-                                }
-                                Text {
-                                    text: item.publish_date;
-                                    color: #91a9c3;
-                                    font-size: 12px;
-                                }
+                            Text {
+                                text: "已刊载投稿：";
+                                color: #65d5c4;
+                                font-size: 14px;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: root.monthly-count;
+                                color: #f0f6ff;
+                                font-size: 15px;
+                                vertical-alignment: center;
                             }
                             Rectangle { }
                             Button {
-                                text: "阅读";
-                                clicked => { root.monthly-item-selected(item.id); }
+                                text: "刷新月刊";
+                                clicked => { root.refresh-requested(); }
+                            }
+                        }
+
+                        for item in root.monthly-items: Rectangle {
+                            border-width: 1px;
+                            border-color: #24405e;
+                            border-radius: 10px;
+                            background: #11243a;
+                            min-height: 68px;
+
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 5px;
+                                    Text {
+                                        text: item.title;
+                                        color: #e9f4ff;
+                                        font-size: 15px;
+                                        font-weight: 650;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        text: item.publish_date;
+                                        color: #91a9c3;
+                                        font-size: 12px;
+                                    }
+                                }
+                                Rectangle { }
+                                Button {
+                                    text: "阅读";
+                                    clicked => { root.monthly-item-selected(item.id); }
+                                }
+                            }
+                        }
+
+                        if root.monthly-detail-title != "": Rectangle {
+                            border-width: 1px;
+                            border-color: #2c617c;
+                            border-radius: 12px;
+                            background: #10283e;
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 10px;
+                                Text {
+                                    text: root.monthly-detail-title;
+                                    color: #f0f6ff;
+                                    font-size: 21px;
+                                    font-weight: 700;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: root.monthly-detail-body;
+                                    color: #d4e2f0;
+                                    font-size: 14px;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                     }
 
-                    Rectangle {
-                        border-width: 1px;
-                        border-color: #24405e;
-                        border-radius: 12px;
-                        background: #11243a;
-                        min-height: 80px;
-                        VerticalLayout {
-                            padding: 14px;
-                            Text {
-                                text: "投稿公示";
-                                color: #c6d8eb;
-                                font-size: 14px;
-                                font-weight: 650;
-                            }
-                            Text {
-                                text: root.monthly-summary;
-                                color: #a9bad0;
-                                font-size: 13px;
-                                wrap: word-wrap;
-                            }
+                    if root.monthly-subpage == "public": VerticalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "投稿公示";
+                            color: #f0f6ff;
+                            font-size: 20px;
+                            font-weight: 700;
                         }
-                    }
-
-                    if root.monthly-detail-title != "": Rectangle {
-                        border-width: 1px;
-                        border-color: #2c617c;
-                        border-radius: 12px;
-                        background: #10283e;
-                        VerticalLayout {
-                            padding: 16px;
-                            spacing: 10px;
-                            Text {
-                                text: root.monthly-detail-title;
-                                color: #f0f6ff;
-                                font-size: 21px;
-                                font-weight: 700;
-                                wrap: word-wrap;
-                            }
-                            Text {
-                                text: root.monthly-detail-body;
-                                color: #d4e2f0;
-                                font-size: 14px;
-                                wrap: word-wrap;
+                        Text {
+                            text: "在此查看投稿审核状态、处理结果及退回原因。公示信息来自网站现有投稿公示接口。";
+                            color: #a9bad0;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                        Button {
+                            text: "刷新投稿公示";
+                            clicked => { root.refresh-requested(); }
+                        }
+                        Rectangle {
+                            border-width: 1px;
+                            border-color: #24405e;
+                            border-radius: 12px;
+                            background: #11243a;
+                            min-height: 110px;
+                            VerticalLayout {
+                                padding: 14px;
+                                Text {
+                                    text: root.monthly-summary;
+                                    color: #d4e2f0;
+                                    font-size: 14px;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                     }
