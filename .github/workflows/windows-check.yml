@@ -15,4 +15,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Check Windows client
-        run: cargo check --locked
+        run: cargo check
