@@ -5,7 +5,7 @@ use tao::{
 };
 use wry::{WebView, WebViewBuilder};
 
-const HOME_URL: &str = "https://gorgeous-nasturtium-6b690c.netlify.app/index.html";
+const HOME_URL: &str = "https://gorgeous-nasturtium-6b690c.netlify.app/editor-center.html";
 
 #[cfg(target_os = "android")]
 fn init_logging() {
