@@ -64,7 +64,7 @@ component AppTextField inherits Rectangle {
         placeholder-text: root.placeholder-text;
         input-type: root.input-type;
         text <=> root.text;
-        edited(value) => { root.edited(value); }
+        edited => { root.edited(root.text); }
     }
 }
 
@@ -95,7 +95,7 @@ component AppTextArea inherits Rectangle {
             color: root.dark-theme ? #f0f6ff : #172a42;
             placeholder-text: root.placeholder-text;
             text <=> root.text;
-            edited(value) => { root.edited(value); }
+            edited => { root.edited(root.text); }
         }
     }
 }
