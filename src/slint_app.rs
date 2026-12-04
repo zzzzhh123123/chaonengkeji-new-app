@@ -231,7 +231,7 @@ pub fn run() {
                     if let Some(app) = weak.upgrade() {
                         match result {
                             Ok(queue) => {
-                                app.set_review_items(to_review_items(queue.items).into());
+                                app.set_review_items(Rc::new(slint::VecModel::from(to_review_items(queue.items))).into());
                                 app.set_selected_review_id("".into());
                                 app.set_review_detail_title("".into());
                                 app.set_review_detail_body("".into());
