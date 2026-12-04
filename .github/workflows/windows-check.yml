@@ -1,0 +1,18 @@
+name: Windows native client check
+
+on:
+  push:
+    branches:
+      - feature/slint-native-hybrid-ui
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  cargo-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check Windows client
+        run: cargo check --locked
