@@ -146,7 +146,7 @@ fn format_monthly_content(blocks: &[serde_json::Value]) -> String {
             "list" if !text.is_empty() => text
                 .lines()
                 .filter(|line| !line.trim().is_empty())
-                .map(|line| format!("• {}", line.trim().trim_start_matches(['-', '•', '*', ' ' ])))
+                .map(|line| format!("• {}", line.trim().trim_start_matches(|ch| ch == '-' || ch == '•' || ch == '*' || ch == ' ')))
                 .collect::<Vec<_>>()
                 .join("\n"),
             "chart" => {
