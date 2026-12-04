@@ -51,6 +51,14 @@ thread_local! {
     static WEBSITE_WINDOW: RefCell<Option<(Arc<Window>, wry::WebView)>> = const { RefCell::new(None) };
 }
 
+#[derive(serde::Deserialize, serde::Serialize, Default)]
+struct SubmissionDraft {
+    title: String,
+    author: String,
+    publish_date: String,
+    body: String,
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 struct AppSettings {
     dark_theme: bool,
@@ -61,6 +69,41 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self { dark_theme: true, auto_refresh: true }
     }
+}
+
+fn submission_draft_path() -> Option<PathBuf> {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .map(|base| base.join("Chaonengkeji").join("submission-draft.json"))
+}
+
+fn load_submission_draft() -> SubmissionDraft {
+    submission_draft_path()
+        .and_then(|path| fs::read(path).ok())
+        .and_then(|bytes| serde_json::from_slice::<SubmissionDraft>(&bytes).ok())
+        .unwrap_or_default()
+}
+
+fn save_submission_draft(draft: &SubmissionDraft) -> Result<(), String> {
+    let path = submission_draft_path()
+        .ok_or_else(|| "无法定位 Windows 用户配置目录。".to_string())?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("无法创建草稿目录：{error}"))?;
+    }
+    let contents = serde_json::to_vec(draft)
+        .map_err(|error| format!("无法序列化草稿：{error}"))?;
+    fs::write(path, contents).map_err(|error| format!("无法保存草稿：{error}"))
+}
+
+fn clear_submission_draft() -> Result<(), String> {
+    if let Some(path) = submission_draft_path() {
+        match fs::remove_file(path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("无法清理已提交草稿：{error}")),
+        }
+    }
+    Ok(())
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -89,8 +132,13 @@ fn save_settings(settings: &AppSettings) -> Result<(), String> {
 pub fn run() {
     let app = MainWindow::new().expect("无法创建超能科技原生界面");
     let settings = load_settings();
+    let submission_draft = load_submission_draft();
     app.set_dark_theme(settings.dark_theme);
     app.set_auto_refresh(settings.auto_refresh);
+    app.set_submission_title(submission_draft.title.into());
+    app.set_submission_author(submission_draft.author.into());
+    app.set_submission_date(submission_draft.publish_date.into());
+    app.set_submission_body(submission_draft.body.into());
     let admin_token: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
 
     // Public monthly articles and submission status.
@@ -348,6 +396,65 @@ pub fn run() {
                         match result {
                             Ok(message) => app.set_feedback_status(message.into()),
                             Err(error) => app.set_feedback_status(format!("提交失败：{error}").into()),
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    // Auto-save the native submission draft to the current Windows user profile.
+    {
+        let weak = app.as_weak();
+        app.on_submission_draft_changed(move |title, author, publish_date, body| {
+            let draft = SubmissionDraft {
+                title: title.to_string(),
+                author: author.to_string(),
+                publish_date: publish_date.to_string(),
+                body: body.to_string(),
+            };
+            let status = match save_submission_draft(&draft) {
+                Ok(()) => "草稿已自动保存到本机。".to_string(),
+                Err(error) => format!("自动保存失败：{error}"),
+            };
+            if let Some(app) = weak.upgrade() {
+                app.set_submission_status(status.into());
+            }
+        });
+    }
+
+    // Submit the article to the existing public Netlify monthly-submit function.
+    {
+        let weak = app.as_weak();
+        app.on_submission_requested(move |title, author, publish_date, body| {
+            let weak = weak.clone();
+            let title = title.to_string();
+            let author = author.to_string();
+            let publish_date = publish_date.to_string();
+            let body = body.to_string();
+            std::thread::spawn(move || {
+                let result = ApiClient::new().and_then(|api| {
+                    api.submit_monthly(&title, &author, &publish_date, &body)
+                });
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(app) = weak.upgrade() {
+                        match result {
+                            Ok(message) => {
+                                let clear_result = clear_submission_draft();
+                                app.set_submission_title("".into());
+                                app.set_submission_author("".into());
+                                app.set_submission_date("".into());
+                                app.set_submission_body("".into());
+                                let status = match clear_result {
+                                    Ok(()) => message,
+                                    Err(error) => format!("{message} 但{error}"),
+                                };
+                                app.set_submission_status(status.into());
+                                app.invoke_refresh_requested();
+                            }
+                            Err(error) => {
+                                app.set_submission_status(format!("投稿失败，草稿已保留：{error}").into());
+                            }
                         }
                     }
                 });
