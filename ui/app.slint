@@ -41,7 +41,7 @@ component AppButton inherits Rectangle {
 }
 
 component AppTextField inherits Rectangle {
-    in-out property <string> text <=> input.text;
+    in-out property <string> text;
     in property <string> placeholder-text: "";
     in property <bool> dark-theme: true;
     in property <InputType> input-type: InputType.text;
@@ -78,7 +78,7 @@ component AppTextField inherits Rectangle {
 }
 
 component AppTextArea inherits Rectangle {
-    in-out property <string> text <=> editor.text;
+    in-out property <string> text;
     in property <string> placeholder-text: "";
     in property <bool> dark-theme: true;
     callback edited(string);
