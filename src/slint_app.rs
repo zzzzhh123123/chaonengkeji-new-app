@@ -1,5 +1,6 @@
 use std::{
     cell::RefCell,
+    rc::Rc,
     sync::{Arc, Mutex},
     thread_local,
 };
@@ -8,7 +9,7 @@ use slint::winit_030::{
     invoke_from_active_event_loop,
     winit::{
         dpi::LogicalSize,
-        window::Window,
+        window::{Window, WindowLevel},
     },
 };
 use wry::WebViewBuilder;
@@ -48,7 +49,7 @@ pub fn run() {
                         match result {
                             Ok((articles, submissions)) => {
                                 app.set_monthly_count(articles.len() as i32);
-                                app.set_monthly_items(to_monthly_items(articles).into());
+                                app.set_monthly_items(Rc::new(slint::VecModel::from(to_monthly_items(articles))).into());
                                 let summary = if submissions.is_empty() {
                                     "目前没有可公示的投稿记录。".to_string()
                                 } else {
@@ -161,7 +162,7 @@ pub fn run() {
                     if let Some(app) = weak.upgrade() {
                         match result {
                             Ok(queue) => {
-                                app.set_review_items(to_review_items(queue.items).into());
+                                app.set_review_items(Rc::new(slint::VecModel::from(to_review_items(queue.items))).into());
                                 app.set_review_status("审核列表已更新。".into());
                             }
                             Err(error) => app.set_review_status(format!("读取审核列表失败：{error}").into()),
@@ -254,7 +255,7 @@ pub fn run() {
             }
             if let Some(app) = weak.upgrade() {
                 app.set_admin_authenticated(false);
-                app.set_review_items(Vec::new().into());
+                app.set_review_items(Rc::new(slint::VecModel::from(Vec::<ReviewListItem>::new())).into());
                 app.set_selected_review_id("".into());
                 app.set_review_status("请使用管理员账号登录。".into());
             }
