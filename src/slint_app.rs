@@ -8,7 +8,7 @@ use slint::winit_030::{
     invoke_from_active_event_loop,
     winit::{
         dpi::LogicalSize,
-        window::{Window, WindowLevel},
+        window::Window,
     },
 };
 use wry::WebViewBuilder;
@@ -62,8 +62,8 @@ pub fn run() {
                                         }
                                     }).collect::<Vec<_>>().join("\n")
                                 };
-                                app.set_monthly_summary(summary);
-                                app.set_connection_status("云端连接正常");
+                                app.set_monthly_summary(summary.into());
+                                app.set_connection_status("云端连接正常".into());
                             }
                             Err(error) => {
                                 app.set_connection_status(format!("云端连接失败：{error}").into());
