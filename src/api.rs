@@ -187,6 +187,53 @@ impl ApiClient {
         }
     }
 
+    /// Submit an article through the existing public monthly submission endpoint.
+    pub fn submit_monthly(
+        &self,
+        title: &str,
+        author: &str,
+        publish_date: &str,
+        body: &str,
+    ) -> Result<String, String> {
+        let text = body.trim();
+        if title.trim().chars().count() < 2 || title.trim().chars().count() > 120 {
+            return Err("标题需要为 2–120 个字符。".to_string());
+        }
+        if author.trim().is_empty() || author.trim().chars().count() > 60 {
+            return Err("请填写编辑者，最多 60 个字符。".to_string());
+        }
+        if publish_date.len() != 10
+            || !publish_date.chars().enumerate().all(|(i, ch)| {
+                if i == 4 || i == 7 { ch == '-' } else { ch.is_ascii_digit() }
+            })
+        {
+            return Err("请填写有效的文章日期（YYYY-MM-DD）。".to_string());
+        }
+        if text.is_empty() || text.chars().count() > 50000 {
+            return Err("正文不能为空，且不能超过 50000 个字符。".to_string());
+        }
+
+        let response = self.client
+            .post(format!("{FUNCTIONS_BASE}/monthly-submit"))
+            .json(&json!({
+                "title": title.trim(),
+                "author": author.trim(),
+                "publishDate": publish_date,
+                "content": [{ "type": "paragraph", "text": text }],
+                "website": ""
+            }))
+            .send()
+            .map_err(|error| format!("投稿请求失败：{error}"))?;
+
+        let status = response.status();
+        let body = response.json::<MonthlySubmitResponse>()
+            .map_err(|error| format!("无法解析投稿响应：{error}"))?;
+        if !status.is_success() || !body.success {
+            return Err(body.error.unwrap_or_else(|| format!("投稿接口返回 HTTP {}", status.as_u16())));
+        }
+        Ok(body.message.unwrap_or_else(|| "投稿已提交，等待管理员审核。".to_string()))
+    }
+
     /// Sends feedback through the existing Netlify Function.
     /// The native client intentionally does not send an Origin header.
     pub fn submit_feedback(&self, subject: &str, message: &str) -> Result<String, String> {
@@ -217,6 +264,16 @@ impl ApiClient {
 
         Ok(body.message.unwrap_or_else(|| "反馈已提交。".to_string()))
     }
+}
+
+#[derive(Debug, Deserialize)]
+struct MonthlySubmitResponse {
+    #[serde(default)]
+    success: bool,
+    #[serde(default)]
+    message: Option<String>,
+    #[serde(default)]
+    error: Option<String>,
 }
 
 #[derive(Serialize)]
