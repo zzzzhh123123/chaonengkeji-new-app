@@ -67,7 +67,7 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "超能科技";
-                    color: #e9f4ff;
+                    color: root.dark-theme ? #e9f4ff : #14243a;
                     font-size: 25px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -84,7 +84,7 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "Windows  ·  Android";
-                    color: #9fb2cc;
+                    color: root.dark-theme ? #9fb2cc : #687b92;
                     font-size: 12px;
                     vertical-alignment: center;
                 }
@@ -137,23 +137,23 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "欢迎使用超能科技";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 27px;
                         font-weight: 700;
                     }
 
                     Text {
                         text: "原生客户端 · 月刊阅读 · 投稿审核 · 云端同步";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
 
                     Rectangle {
                         border-width: 1px;
-                        border-color: #24405e;
+                        border-color: root.dark-theme ? #24405e : #d7e0eb;
                         border-radius: 12px;
-                        background: #11243a;
+                        background: root.dark-theme ? #11243a : #ffffff;
                         min-height: 118px;
 
                         VerticalLayout {
@@ -161,12 +161,12 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "云端连接";
-                                color: #a9bad0;
+                                color: root.dark-theme ? #a9bad0 : #687b92;
                                 font-size: 13px;
                             }
                             Text {
                                 text: root.connection-status;
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 16px;
                                 wrap: word-wrap;
                             }
@@ -179,9 +179,9 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         border-width: 1px;
-                        border-color: #24405e;
+                        border-color: root.dark-theme ? #24405e : #d7e0eb;
                         border-radius: 12px;
-                        background: #11243a;
+                        background: root.dark-theme ? #11243a : #ffffff;
                         min-height: 112px;
 
                         VerticalLayout {
@@ -189,12 +189,12 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "已刊载投稿文章";
-                                color: #a9bad0;
+                                color: root.dark-theme ? #a9bad0 : #687b92;
                                 font-size: 13px;
                             }
                             Text {
                                 text: root.monthly-count;
-                                color: #f0f6ff;
+                                color: root.dark-theme ? #f0f6ff : #14243a;
                                 font-size: 29px;
                                 font-weight: 700;
                             }
@@ -207,19 +207,19 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "软件模块";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 19px;
                         font-weight: 700;
                     }
                     Text {
                         text: "月刊阅读：查看已刊载文章正文。\n审核中心：管理员登录后处理投稿、发布文章。\n意见反馈：继续使用现有云端反馈服务。";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
                     Text {
                         text: "管理员审核需要使用已加入网站管理员邮箱白名单的账号。";
-                        color: #e7bd72;
+                        color: root.dark-theme ? #e7bd72 : #8a5a00;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -230,13 +230,13 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "超科月刊";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "月刊阅读与投稿进度查询";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -265,7 +265,7 @@ export component MainWindow inherits Window {
                         spacing: 12px;
                         Text {
                             text: "已刊载文章";
-                            color: #c6d8eb;
+                            color: root.dark-theme ? #c6d8eb : #33465e;
                             font-size: 17px;
                             font-weight: 650;
                         }
@@ -273,13 +273,13 @@ export component MainWindow inherits Window {
                             spacing: 10px;
                             Text {
                                 text: "已刊载投稿：";
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 14px;
                                 vertical-alignment: center;
                             }
                             Text {
                                 text: root.monthly-count;
-                                color: #f0f6ff;
+                                color: root.dark-theme ? #f0f6ff : #14243a;
                                 font-size: 15px;
                                 vertical-alignment: center;
                             }
@@ -292,9 +292,9 @@ export component MainWindow inherits Window {
 
                         for item in root.monthly-items: Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 10px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 68px;
 
                             HorizontalLayout {
@@ -305,14 +305,14 @@ export component MainWindow inherits Window {
                                     spacing: 5px;
                                     Text {
                                         text: item.title;
-                                        color: #e9f4ff;
+                                        color: root.dark-theme ? #e9f4ff : #14243a;
                                         font-size: 15px;
                                         font-weight: 650;
                                         wrap: word-wrap;
                                     }
                                     Text {
                                         text: item.publish_date;
-                                        color: #91a9c3;
+                                        color: root.dark-theme ? #91a9c3 : #687b92;
                                         font-size: 12px;
                                     }
                                 }
@@ -326,22 +326,22 @@ export component MainWindow inherits Window {
 
                         if root.monthly-detail-title != "": Rectangle {
                             border-width: 1px;
-                            border-color: #2c617c;
+                            border-color: root.dark-theme ? #2c617c : #d7e0eb;
                             border-radius: 12px;
-                            background: #10283e;
+                            background: root.dark-theme ? #10283e : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: root.monthly-detail-title;
-                                    color: #f0f6ff;
+                                    color: root.dark-theme ? #f0f6ff : #14243a;
                                     font-size: 21px;
                                     font-weight: 700;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: root.monthly-detail-body;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
@@ -353,13 +353,13 @@ export component MainWindow inherits Window {
                         spacing: 12px;
                         Text {
                             text: "投稿公示";
-                            color: #f0f6ff;
+                            color: root.dark-theme ? #f0f6ff : #14243a;
                             font-size: 20px;
                             font-weight: 700;
                         }
                         Text {
                             text: "在此查看投稿审核状态、处理结果及退回原因。公示信息来自网站现有投稿公示接口。";
-                            color: #a9bad0;
+                            color: root.dark-theme ? #a9bad0 : #687b92;
                             font-size: 13px;
                             wrap: word-wrap;
                         }
@@ -369,15 +369,15 @@ export component MainWindow inherits Window {
                         }
                         Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 12px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 110px;
                             VerticalLayout {
                                 padding: 14px;
                                 Text {
                                     text: root.monthly-summary;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
@@ -390,13 +390,13 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: "月刊投稿审核中心";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "使用网站管理员账号登录。登录令牌仅保留在当前软件进程内。";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -405,15 +405,15 @@ export component MainWindow inherits Window {
                         spacing: 10px;
                         Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 12px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: "管理员登录";
-                                    color: #e9f4ff;
+                                    color: root.dark-theme ? #e9f4ff : #14243a;
                                     font-size: 17px;
                                     font-weight: 650;
                                 }
@@ -440,7 +440,7 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "管理员已登录";
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 14px;
                                 vertical-alignment: center;
                             }
@@ -457,16 +457,16 @@ export component MainWindow inherits Window {
 
                         Text {
                             text: root.review-status;
-                            color: #a9bad0;
+                            color: root.dark-theme ? #a9bad0 : #687b92;
                             font-size: 13px;
                             wrap: word-wrap;
                         }
 
                         for item in root.review-items: Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 10px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 78px;
                             HorizontalLayout {
                                 padding: 10px;
@@ -476,14 +476,14 @@ export component MainWindow inherits Window {
                                     alignment: center;
                                     Text {
                                         text: item.title;
-                                        color: #e9f4ff;
+                                        color: root.dark-theme ? #e9f4ff : #14243a;
                                         font-size: 14px;
                                         font-weight: 650;
                                         wrap: word-wrap;
                                     }
                                     Text {
                                         text: item.publish_date + "  ·  " + item.status;
-                                        color: #91a9c3;
+                                        color: root.dark-theme ? #91a9c3 : #687b92;
                                         font-size: 12px;
                                     }
                                 }
@@ -497,28 +497,28 @@ export component MainWindow inherits Window {
 
                         if root.selected-review-id != "": Rectangle {
                             border-width: 1px;
-                            border-color: #2c617c;
+                            border-color: root.dark-theme ? #2c617c : #d7e0eb;
                             border-radius: 12px;
-                            background: #10283e;
+                            background: root.dark-theme ? #10283e : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: root.review-detail-title;
-                                    color: #f0f6ff;
+                                    color: root.dark-theme ? #f0f6ff : #14243a;
                                     font-size: 21px;
                                     font-weight: 700;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: root.review-detail-body;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: "拒绝原因（拒绝时选填）";
-                                    color: #a9bad0;
+                                    color: root.dark-theme ? #a9bad0 : #687b92;
                                     font-size: 13px;
                                 }
                                 reason-input := LineEdit {
@@ -546,7 +546,7 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: root.review-status;
-                        color: #e7bd72;
+                        color: root.dark-theme ? #e7bd72 : #8a5a00;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -593,13 +593,13 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: "意见反馈";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "反馈会写入现有 Supabase 数据库，不会新建数据库。";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                     }
 
@@ -621,7 +621,7 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: root.feedback-status;
-                        color: #65d5c4;
+                        color: root.dark-theme ? #65d5c4 : #087e82;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
