@@ -390,7 +390,7 @@ pub fn run() {
             let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
-                .with_initialization_script(CLOSE_BUTTON_SCRIPT)
+                .with_initialization_script_for_main_only(CLOSE_BUTTON_SCRIPT, true)
                 .with_ipc_handler(move |request| {
                     if request.body() == "close-window" {
                         let _ = close_window.set_visible(false);
