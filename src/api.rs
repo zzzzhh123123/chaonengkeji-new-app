@@ -17,7 +17,8 @@ pub struct ApiClient {
 impl ApiClient {
     pub fn new() -> Result<Self, String> {
         let client = Client::builder()
-            .timeout(Duration::from_secs(20))
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(15))
             .user_agent(concat!("ChaonengkejiNative/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|error| format!("无法初始化网络组件：{error}"))?;
