@@ -1,4 +1,4 @@
-import { Button, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
 
 export struct MonthlyListItem {
     id: string,
@@ -12,6 +12,32 @@ export struct ReviewListItem {
     publish_date: string,
     status: string,
     created_at: string,
+}
+
+component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> dark-theme: true;
+    callback clicked();
+
+    height: 38px;
+    min-width: 104px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #b9c8da;
+    background: root.dark-theme ? #1b3550 : #e5edf7;
+
+    Text {
+        text: root.text;
+        color: root.dark-theme ? #f0f6ff : #172a42;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
 }
 
 export component MainWindow inherits Window {
