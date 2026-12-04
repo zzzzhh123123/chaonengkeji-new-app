@@ -78,11 +78,22 @@ pub fn run() {
         app.on_refresh_requested(move || {
             let weak = weak.clone();
             std::thread::spawn(move || {
-                let result = ApiClient::new().and_then(|api| {
-                    let articles = api.get_public_monthly()?;
-                    let submissions = api.get_monthly_results()?;
-                    Ok((articles.items, submissions.items))
+                // Fetch independent public endpoints concurrently so a slow endpoint
+                // does not make the whole first refresh wait behind the other one.
+                let articles_job = std::thread::spawn(|| {
+                    ApiClient::new().and_then(|api| api.get_public_monthly())
                 });
+                let submissions_job = std::thread::spawn(|| {
+                    ApiClient::new().and_then(|api| api.get_monthly_results())
+                });
+                let articles = articles_job.join()
+                    .unwrap_or_else(|_| Err("月刊目录请求线程异常退出。".to_string()));
+                let submissions = submissions_job.join()
+                    .unwrap_or_else(|_| Err("投稿公示请求线程异常退出。".to_string()));
+                let result = match (articles, submissions) {
+                    (Ok(articles), Ok(submissions)) => Ok((articles.items, submissions.items)),
+                    (Err(error), _) | (_, Err(error)) => Err(error),
+                };
 
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(app) = weak.upgrade() {
