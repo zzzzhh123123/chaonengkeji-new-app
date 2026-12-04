@@ -1,4 +1,8 @@
 #[cfg(windows)]
+mod api;
+#[cfg(windows)]
+mod models;
+#[cfg(windows)]
 mod slint_app;
 
 #[cfg(not(windows))]
