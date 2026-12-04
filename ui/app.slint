@@ -132,10 +132,10 @@ export component MainWindow inherits Window {
                         font-size: 12px;
                         font-weight: 700;
                     }
-                    Button { text: "⌂   首页"; clicked => { root.active-page = "home"; } }
-                    Button { text: "▤   月刊"; clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; } }
-                    Button { text: "✓   审核中心"; clicked => { root.active-page = "review"; } }
-                    Button { text: "✉   意见反馈"; clicked => { root.active-page = "feedback"; } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "⌂   首页"; clicked => { root.active-page = "home"; } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "▤   月刊"; clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "✓   审核中心"; clicked => { root.active-page = "review"; } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "✉   意见反馈"; clicked => { root.active-page = "feedback"; } }
                     Rectangle {
                         height: 1px;
                         background: root.dark-theme ? #24405e : #d7e0eb;
@@ -146,8 +146,8 @@ export component MainWindow inherits Window {
                         font-size: 12px;
                         font-weight: 700;
                     }
-                    Button { text: "🌐   网站显示"; clicked => { root.website-requested(); } }
-                    Button { text: "⚙   设置"; clicked => { root.active-page = "settings"; } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "🌐   网站显示"; clicked => { root.website-requested(); } }
+                    AppButton {\n                        dark-theme: root.dark-theme; text: "⚙   设置"; clicked => { root.active-page = "settings"; } }
                     Rectangle { }
                     Text {
                         text: "超能科技客户端";
@@ -205,7 +205,7 @@ export component MainWindow inherits Window {
                                 font-size: 16px;
                                 wrap: word-wrap;
                             }
-                            Button {
+                            AppButton {\n                        dark-theme: root.dark-theme;
                                 text: "重新检查";
                                 clicked => { root.refresh-requested(); }
                             }
@@ -233,7 +233,7 @@ export component MainWindow inherits Window {
                                 font-size: 29px;
                                 font-weight: 700;
                             }
-                            Button {
+                            AppButton {\n                        dark-theme: root.dark-theme;
                                 text: "打开月刊";
                                 clicked => { root.active-page = "monthly"; }
                             }
@@ -278,7 +278,7 @@ export component MainWindow inherits Window {
 
                     HorizontalLayout {
                         spacing: 8px;
-                        Button {
+                        AppButton {\n                        dark-theme: root.dark-theme;
                             text: "月刊文章";
                             clicked => {
                                 root.monthly-subpage = "articles";
@@ -286,7 +286,7 @@ export component MainWindow inherits Window {
                                 root.monthly-detail-body = "";
                             }
                         }
-                        Button {
+                        AppButton {\n                        dark-theme: root.dark-theme;
                             text: "投稿公示";
                             clicked => {
                                 root.monthly-subpage = "public";
@@ -319,7 +319,7 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             Rectangle { }
-                            Button {
+                            AppButton {\n                        dark-theme: root.dark-theme;
                                 text: "刷新月刊";
                                 clicked => { root.refresh-requested(); }
                             }
@@ -352,7 +352,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
                                 Rectangle { }
-                                Button {
+                                AppButton {\n                        dark-theme: root.dark-theme;
                                     text: "阅读";
                                     clicked => { root.monthly-item-selected(item.id); }
                                 }
@@ -398,7 +398,7 @@ export component MainWindow inherits Window {
                             font-size: 13px;
                             wrap: word-wrap;
                         }
-                        Button {
+                        AppButton {\n                        dark-theme: root.dark-theme;
                             text: "刷新投稿公示";
                             clicked => { root.refresh-requested(); }
                         }
@@ -459,7 +459,7 @@ export component MainWindow inherits Window {
                                     placeholder-text: "管理员密码";
                                     input-type: InputType.password;
                                 }
-                                Button {
+                                AppButton {\n                        dark-theme: root.dark-theme;
                                     text: "登录审核后台";
                                     clicked => {
                                         root.admin-login(email-input.text, password-input.text);
@@ -480,11 +480,11 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             Rectangle { }
-                            Button {
+                            AppButton {\n                        dark-theme: root.dark-theme;
                                 text: "刷新列表";
                                 clicked => { root.refresh-review-requested(); }
                             }
-                            Button {
+                            AppButton {\n                        dark-theme: root.dark-theme;
                                 text: "退出登录";
                                 clicked => { root.admin-logout(); }
                             }
@@ -523,7 +523,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
                                 Rectangle { }
-                                Button {
+                                AppButton {\n                        dark-theme: root.dark-theme;
                                     text: "查看";
                                     clicked => { root.review-item-selected(item.id); }
                                 }
@@ -562,13 +562,13 @@ export component MainWindow inherits Window {
                                 }
                                 HorizontalLayout {
                                     spacing: 10px;
-                                    Button {
+                                    AppButton {\n                        dark-theme: root.dark-theme;
                                         text: "通过并发布";
                                         clicked => {
                                             root.review-decision(root.selected-review-id, "approve", reason-input.text);
                                         }
                                     }
-                                    Button {
+                                    AppButton {\n                        dark-theme: root.dark-theme;
                                         text: "拒绝投稿";
                                         clicked => {
                                             root.review-decision(root.selected-review-id, "reject", reason-input.text);
@@ -598,7 +598,7 @@ export component MainWindow inherits Window {
                             padding: 18px; spacing: 10px;
                             Text { text: "外观"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 17px; font-weight: 700; }
                             Text { text: root.dark-theme ? "当前使用深色主题，适合低光环境。" : "当前使用浅色主题，适合明亮环境。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; }
-                            Button { text: root.dark-theme ? "切换为浅色主题" : "切换为深色主题"; clicked => { root.dark-theme = !root.dark-theme; root.settings-changed(root.dark-theme, root.auto-refresh); } }
+                            AppButton {\n                        dark-theme: root.dark-theme; text: root.dark-theme ? "切换为浅色主题" : "切换为深色主题"; clicked => { root.dark-theme = !root.dark-theme; root.settings-changed(root.dark-theme, root.auto-refresh); } }
                         }
                     }
                     Rectangle {
@@ -608,8 +608,8 @@ export component MainWindow inherits Window {
                             padding: 18px; spacing: 10px;
                             Text { text: "启动与同步"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 17px; font-weight: 700; }
                             Text { text: root.auto-refresh ? "启动软件后自动读取月刊与投稿公示。" : "启动软件时不自动请求云端数据，可在首页或月刊页面手动刷新。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; wrap: word-wrap; }
-                            Button { text: root.auto-refresh ? "关闭启动时自动同步" : "开启启动时自动同步"; clicked => { root.auto-refresh = !root.auto-refresh; root.settings-changed(root.dark-theme, root.auto-refresh); } }
-                            Button { text: "立即同步云端数据"; clicked => { root.refresh-requested(); } }
+                            AppButton {\n                        dark-theme: root.dark-theme; text: root.auto-refresh ? "关闭启动时自动同步" : "开启启动时自动同步"; clicked => { root.auto-refresh = !root.auto-refresh; root.settings-changed(root.dark-theme, root.auto-refresh); } }
+                            AppButton {\n                        dark-theme: root.dark-theme; text: "立即同步云端数据"; clicked => { root.refresh-requested(); } }
                         }
                     }
                     Rectangle {
@@ -647,7 +647,7 @@ export component MainWindow inherits Window {
                         height: 190px;
                     }
 
-                    Button {
+                    AppButton {\n                        dark-theme: root.dark-theme;
                         text: "提交反馈";
                         clicked => {
                             root.feedback-submitted(subject-input.text, message-input.text);
