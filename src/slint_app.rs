@@ -1,5 +1,7 @@
 use std::{
     cell::RefCell,
+    fs,
+    path::PathBuf,
     rc::Rc,
     sync::{Arc, Mutex},
     thread_local,
@@ -28,8 +30,46 @@ thread_local! {
     static WEBSITE_WINDOW: RefCell<Option<(Window, wry::WebView)>> = const { RefCell::new(None) };
 }
 
+#[derive(serde::Deserialize, serde::Serialize)]
+struct AppSettings {
+    dark_theme: bool,
+    auto_refresh: bool,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self { dark_theme: true, auto_refresh: true }
+    }
+}
+
+fn settings_path() -> Option<PathBuf> {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .map(|base| base.join("Chaonengkeji").join("settings.json"))
+}
+
+fn load_settings() -> AppSettings {
+    settings_path()
+        .and_then(|path| fs::read(path).ok())
+        .and_then(|bytes| serde_json::from_slice::<AppSettings>(&bytes).ok())
+        .unwrap_or_default()
+}
+
+fn save_settings(settings: &AppSettings) -> Result<(), String> {
+    let path = settings_path().ok_or_else(|| "无法定位 Windows 用户配置目录。".to_string())?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("无法创建设置目录：{error}"))?;
+    }
+    let contents = serde_json::to_vec_pretty(settings)
+        .map_err(|error| format!("无法序列化设置：{error}"))?;
+    fs::write(path, contents).map_err(|error| format!("无法保存设置：{error}"))
+}
+
 pub fn run() {
     let app = MainWindow::new().expect("无法创建超能科技原生界面");
+    let settings = load_settings();
+    app.set_dark_theme(settings.dark_theme);
+    app.set_auto_refresh(settings.auto_refresh);
     let admin_token: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
 
     // Public monthly articles and submission status.
@@ -323,8 +363,27 @@ pub fn run() {
         }
     });
 
-    // Initial refresh is performed after all callbacks are connected.
-    app.invoke_refresh_requested();
+    // Persist local appearance and startup-sync preferences in %APPDATA%.
+    {
+        let weak = app.as_weak();
+        app.on_settings_changed(move |dark_theme, auto_refresh| {
+            let settings = AppSettings { dark_theme, auto_refresh };
+            let status = match save_settings(&settings) {
+                Ok(()) => "设置已保存到本机。".to_string(),
+                Err(error) => format!("设置已应用，但保存失败：{error}"),
+            };
+            if let Some(app) = weak.upgrade() {
+                app.set_settings_status(status.into());
+            }
+        });
+    }
+
+    // Initial refresh is performed only when enabled in local settings.
+    if settings.auto_refresh {
+        app.invoke_refresh_requested();
+    } else {
+        app.set_connection_status("已关闭启动时自动同步，可手动刷新。".into());
+    }
     app.run().expect("超能科技原生界面运行失败");
 }
 
