@@ -2,7 +2,9 @@
 
 Windows 桌面端采用 **Slint 原生界面 + Wry 内置 WebView** 的混合结构：
 
-- 首页、月刊、投稿公示、审核中心、意见反馈：由 Slint 原生控件绘制。
+- 首页、月刊、投稿公示、审核中心、意见反馈、设置：由 Slint 原生控件绘制，采用桌面侧边栏工作区布局。
+- 设置支持深色 / 浅色主题和启动时自动同步；偏好保存在 `%APPDATA%\\Chaonengkeji\\settings.json`，不上传云端。
+- 首页月刊目录与投稿公示并发加载；可关闭启动时自动同步，减少启动阶段的网络等待。
 - “网站显示”：单独打开一个 Wry WebView 窗口，加载 `https://chaonengkeji.netlify.app/index.html`。关闭该窗口即可返回 Slint 工作台。
 - 月刊目录、投稿公示、管理员审核和意见反馈继续调用现有 Netlify Functions；客户端不保存 Supabase Secret Key。
 - 管理员 access token 只保留在当前进程内存中；退出登录时清除。
