@@ -129,6 +129,65 @@ fn save_settings(settings: &AppSettings) -> Result<(), String> {
     fs::write(path, contents).map_err(|error| format!("无法保存设置：{error}"))
 }
 
+fn format_monthly_content(blocks: &[serde_json::Value]) -> String {
+    let mut sections = Vec::new();
+
+    for block in blocks {
+        let kind = block.get("type").and_then(serde_json::Value::as_str).unwrap_or("paragraph");
+        let text = block.get("text").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+
+        let rendered = match kind {
+            "heading" if !text.is_empty() => format!("【{}】", text),
+            "quote" if !text.is_empty() => text
+                .lines()
+                .map(|line| format!("“{}”", line.trim()))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            "list" if !text.is_empty() => text
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .map(|line| format!("• {}", line.trim().trim_start_matches(['-', '•', '*', ' ' ])))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            "chart" => {
+                let title = block.get("title").and_then(serde_json::Value::as_str).unwrap_or("图表");
+                let labels = block.get("labels").and_then(serde_json::Value::as_array);
+                let values = block.get("values").and_then(serde_json::Value::as_array);
+                let rows = match (labels, values) {
+                    (Some(labels), Some(values)) => labels.iter().zip(values.iter())
+                        .map(|(label, value)| format!(
+                            "{}：{}",
+                            label.as_str().map(str::to_owned).unwrap_or_else(|| label.to_string()),
+                            value.as_str().map(str::to_owned).unwrap_or_else(|| value.to_string())
+                        ))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    _ => String::new(),
+                };
+                if rows.is_empty() { format!("【图表】{}", title) } else { format!("【图表】{}\n{}", title, rows) }
+            }
+            "image" => {
+                let description = block.get("caption").and_then(serde_json::Value::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .or_else(|| block.get("alt").and_then(serde_json::Value::as_str))
+                    .unwrap_or("文章配图");
+                format!("【图片：{}】（原生阅读页暂不支持显示图片）", description)
+            }
+            _ => text.to_string(),
+        };
+
+        if !rendered.trim().is_empty() {
+            sections.push(rendered);
+        }
+    }
+
+    if sections.is_empty() {
+        "这篇文章暂时没有可显示的正文内容。".to_string()
+    } else {
+        sections.join("\n\n")
+    }
+}
+
 pub fn run() {
     let app = MainWindow::new().expect("无法创建超能科技原生界面");
     let settings = load_settings();
@@ -221,9 +280,7 @@ pub fn run() {
                             Ok(Some(article)) => {
                                 app.set_monthly_detail_title(article.title.into());
                                 app.set_monthly_detail_body(
-                                    serde_json::to_string_pretty(&article.content)
-                                        .unwrap_or_else(|_| "正文格式无法显示".to_string())
-                                        .into()
+                                    format_monthly_content(&article.content).into()
                                 );
                             }
                             Ok(None) => {
@@ -322,9 +379,7 @@ pub fn run() {
                                 app.set_selected_review_id(item.id.into());
                                 app.set_review_detail_title(item.title.into());
                                 app.set_review_detail_body(
-                                    serde_json::to_string_pretty(&item.content)
-                                        .unwrap_or_else(|_| "正文格式无法显示".to_string())
-                                        .into()
+                                    format_monthly_content(&item.content).into()
                                 );
                                 app.set_rejection_reason(item.rejection_reason.unwrap_or_default().into());
                             }
