@@ -91,41 +91,50 @@ export component MainWindow inherits Window {
             }
         }
 
-        Rectangle {
-            height: 60px;
-            background: root.dark-theme ? #0d1a2c : #e8eef6;
+        HorizontalLayout {
+            spacing: 0px;
 
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                spacing: 8px;
-
-                Button {
-                    text: "首页";
-                    clicked => { root.active-page = "home"; }
-                }
-                Button {
-                    text: "月刊";
-                    clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; }
-                }
-                Button {
-                    text: "审核中心";
-                    clicked => { root.active-page = "review"; }
-                }
-                Button {
-                    text: "意见反馈";
-                    clicked => { root.active-page = "feedback"; }
-                }
-                Button {
-                    text: "网站显示";
-                    clicked => { root.website-requested(); }
-                }
-                Button {
-                    text: "设置";
-                    clicked => { root.active-page = "settings"; }
+            Rectangle {
+                width: 218px;
+                background: root.dark-theme ? #0d1a2c : #e8eef6;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: "工作空间";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+                    Button { text: "⌂   首页"; clicked => { root.active-page = "home"; } }
+                    Button { text: "▤   月刊"; clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; } }
+                    Button { text: "✓   审核中心"; clicked => { root.active-page = "review"; } }
+                    Button { text: "✉   意见反馈"; clicked => { root.active-page = "feedback"; } }
+                    Rectangle {
+                        height: 1px;
+                        background: root.dark-theme ? #24405e : #d7e0eb;
+                    }
+                    Text {
+                        text: "系统";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+                    Button { text: "🌐   网站显示"; clicked => { root.website-requested(); } }
+                    Button { text: "⚙   设置"; clicked => { root.active-page = "settings"; } }
+                    Rectangle { }
+                    Text {
+                        text: "超能科技客户端";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 11px;
+                    }
+                    Text {
+                        text: "VERSION 0.2.0";
+                        color: root.dark-theme ? #65d5c4 : #087e82;
+                        font-size: 10px;
+                    }
                 }
             }
-        }
 
         ScrollView {
             VerticalLayout {
@@ -627,6 +636,7 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+        }
         }
     }
 }
