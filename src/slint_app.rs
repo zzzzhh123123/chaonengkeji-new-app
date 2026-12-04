@@ -48,7 +48,7 @@ const CLOSE_BUTTON_SCRIPT: &str = r#"(() => {
 
 thread_local! {
     // Wry and Winit windows are UI-thread objects and must remain on the event-loop thread.
-    static WEBSITE_WINDOW: RefCell<Option<(Window, wry::WebView)>> = const { RefCell::new(None) };
+    static WEBSITE_WINDOW: RefCell<Option<(Arc<Window>, wry::WebView)>> = const { RefCell::new(None) };
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -386,7 +386,8 @@ pub fn run() {
                 }
             };
 
-            let close_window = window.clone();
+            let window = Arc::new(window);
+            let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
                 .with_initialization_script(CLOSE_BUTTON_SCRIPT)
@@ -399,7 +400,7 @@ pub fn run() {
                     url.starts_with("https://") || url.starts_with("http://")
                 })
                 .with_devtools(cfg!(debug_assertions))
-                .build(&window)
+                .build(window.as_ref())
             {
                 Ok(webview) => webview,
                 Err(error) => {
