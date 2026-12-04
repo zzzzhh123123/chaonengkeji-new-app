@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { LineEdit, Palette, ScrollView, TextEdit } from "std-widgets.slint";
 
 export struct MonthlyListItem {
     id: string,
@@ -47,6 +47,8 @@ export component MainWindow inherits Window {
     min-width: 360px;
     min-height: 600px;
     background: root.dark-theme ? #081321 : #f3f6fb;
+    // Keep Slint standard widgets (inputs, selections, etc.) in sync with the app theme.
+    Palette.color-scheme: root.dark-theme ? ColorScheme.dark : ColorScheme.light;
 
     in-out property <string> active-page: "home";
     in-out property <string> connection-status: "正在检查云端连接…";
