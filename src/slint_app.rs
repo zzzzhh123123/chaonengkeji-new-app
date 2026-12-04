@@ -25,6 +25,27 @@ slint::include_modules!();
 
 const WEBSITE_URL: &str = "https://chaonengkeji.netlify.app/index.html";
 
+// A visible in-page close control is provided because secondary Winit windows
+// are not automatically destroyed by Slint's primary-window event loop.
+const CLOSE_BUTTON_SCRIPT: &str = r#"(() => {
+    const installCloseButton = () => {
+        if (document.getElementById("chaonengkeji-native-close")) return;
+        const button = document.createElement("button");
+        button.id = "chaonengkeji-native-close";
+        button.type = "button";
+        button.textContent = "关闭网站窗口";
+        button.setAttribute("aria-label", "关闭网站窗口并返回桌面客户端");
+        button.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483647;padding:9px 15px;border:0;border-radius:9px;background:#14243a;color:#ffffff;font:600 13px sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer";
+        button.addEventListener("click", () => window.ipc.postMessage("close-window"));
+        document.documentElement.appendChild(button);
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", installCloseButton, { once: true });
+    } else {
+        installCloseButton();
+    }
+})();"#;
+
 thread_local! {
     // Wry and Winit windows are UI-thread objects and must remain on the event-loop thread.
     static WEBSITE_WINDOW: RefCell<Option<(Window, wry::WebView)>> = const { RefCell::new(None) };
@@ -334,9 +355,23 @@ pub fn run() {
         });
     }
 
-    // Website is deliberately a separate Wry window. Closing it returns to the Slint workspace.
+    // Website is deliberately a separate Wry window. The in-page close control
+    // hides this secondary window and returns the user to the Slint workspace.
     app.on_website_requested(|| {
         if let Err(error) = invoke_from_active_event_loop(|event_loop| {
+            let already_open = WEBSITE_WINDOW.with(|slot| {
+                if let Some((window, _)) = slot.borrow().as_ref() {
+                    let _ = window.set_visible(true);
+                    window.focus_window();
+                    true
+                } else {
+                    false
+                }
+            });
+            if already_open {
+                return;
+            }
+
             let attributes = Window::default_attributes()
                 .with_title("超能科技 - 网站显示")
                 .with_inner_size(LogicalSize::new(1180.0, 820.0))
@@ -351,8 +386,15 @@ pub fn run() {
                 }
             };
 
+            let close_window = window.clone();
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
+                .with_initialization_script(CLOSE_BUTTON_SCRIPT)
+                .with_ipc_handler(move |request| {
+                    if request.body() == "close-window" {
+                        let _ = close_window.set_visible(false);
+                    }
+                })
                 .with_navigation_handler(|url| {
                     url.starts_with("https://") || url.starts_with("http://")
                 })
