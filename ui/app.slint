@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 
 export struct MonthlyListItem {
     id: string,
@@ -40,6 +40,66 @@ component AppButton inherits Rectangle {
     }
 }
 
+component AppTextField inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder-text: "";
+    in property <bool> dark-theme: true;
+    in property <InputType> input-type: InputType.text;
+    callback edited(string);
+
+    height: 44px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #aebed0;
+    background: root.dark-theme ? #102238 : #ffffff;
+
+    TextInput {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        font-size: 14px;
+        color: root.dark-theme ? #f0f6ff : #172a42;
+        placeholder-text: root.placeholder-text;
+        input-type: root.input-type;
+        text <=> root.text;
+        edited(value) => { root.edited(value); }
+    }
+}
+
+component AppTextArea inherits Rectangle {
+    in-out property <string> text <=> editor.text;
+    in property <string> placeholder-text: "";
+    in property <bool> dark-theme: true;
+    callback edited(string);
+
+    height: 190px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #aebed0;
+    background: root.dark-theme ? #102238 : #ffffff;
+    clip: true;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+        TextInput {
+            x: 12px;
+            y: 10px;
+            width: parent.width - 24px;
+            height: 1200px;
+            single-line: false;
+            wrap: word-wrap;
+            font-size: 14px;
+            color: root.dark-theme ? #f0f6ff : #172a42;
+            placeholder-text: root.placeholder-text;
+            text <=> root.text;
+            edited(value) => { root.edited(value); }
+        }
+    }
+}
+
 export component MainWindow inherits Window {
     title: "超能科技";
     preferred-width: 1180px;
@@ -67,6 +127,11 @@ export component MainWindow inherits Window {
     in-out property <string> review-detail-body: "";
     in-out property <string> rejection-reason: "";
     in-out property <string> feedback-status: "反馈会通过现有超能科技后端提交。";
+    in-out property <string> submission-title: "";
+    in-out property <string> submission-author: "";
+    in-out property <string> submission-date: "";
+    in-out property <string> submission-body: "";
+    in-out property <string> submission-status: "草稿自动保存在本机，点击提交后才会上传。";
 
     callback website-requested();
     callback refresh-requested();
@@ -77,6 +142,8 @@ export component MainWindow inherits Window {
     callback review-decision(string, string, string);
     callback admin-logout();
     callback feedback-submitted(string, string);
+    callback submission-draft-changed(string, string, string, string);
+    callback submission-requested(string, string, string, string);
     callback settings-changed(bool, bool);
 
     VerticalLayout {
@@ -138,6 +205,8 @@ export component MainWindow inherits Window {
                         dark-theme: root.dark-theme; text: "▤   月刊"; clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; } }
                     AppButton {
                         dark-theme: root.dark-theme; text: "✓   审核中心"; clicked => { root.active-page = "review"; } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "✎   我要投稿"; clicked => { root.active-page = "submission"; } }
                     AppButton {
                         dark-theme: root.dark-theme; text: "✉   意见反馈"; clicked => { root.active-page = "feedback"; } }
                     Rectangle {
@@ -465,10 +534,12 @@ export component MainWindow inherits Window {
                                     font-size: 17px;
                                     font-weight: 650;
                                 }
-                                email-input := LineEdit {
+                                email-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "管理员邮箱";
                                 }
-                                password-input := LineEdit {
+                                password-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "管理员密码";
                                     input-type: InputType.password;
                                 }
@@ -573,7 +644,8 @@ export component MainWindow inherits Window {
                                     color: root.dark-theme ? #a9bad0 : #687b92;
                                     font-size: 13px;
                                 }
-                                reason-input := LineEdit {
+                                reason-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "填写需要告知投稿者的原因";
                                     text <=> root.rejection-reason;
                                 }
@@ -603,6 +675,61 @@ export component MainWindow inherits Window {
                         color: root.dark-theme ? #e7bd72 : #8a5a00;
                         font-size: 13px;
                         wrap: word-wrap;
+                    }
+                }
+
+                if root.active-page == "submission": VerticalLayout {
+                    spacing: 14px;
+                    Text {
+                        text: "月刊投稿";
+                        color: root.dark-theme ? #f0f6ff : #14243a;
+                        font-size: 27px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "在这里撰写文章。内容会自动保存到本机，不会在编辑时上传。";
+                        color: root.dark-theme ? #a9bad0 : #687b92;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                    Text { text: "文章标题"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    title-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "请输入文章标题（2–120 个字符）";
+                        text <=> root.submission-title;
+                        edited(value) => { root.submission-draft-changed(value, root.submission-author, root.submission-date, root.submission-body); }
+                    }
+                    Text { text: "编辑者"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    author-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "填写编辑者（最多 60 个字符）";
+                        text <=> root.submission-author;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, value, root.submission-date, root.submission-body); }
+                    }
+                    Text { text: "文章日期（YYYY-MM-DD）"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    date-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "例如：2026-12-04";
+                        text <=> root.submission-date;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, root.submission-author, value, root.submission-body); }
+                    }
+                    Text { text: "正文"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    body-input := AppTextArea {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "在这里输入文章正文……";
+                        text <=> root.submission-body;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, root.submission-author, root.submission-date, value); }
+                    }
+                    Text {
+                        text: root.submission-status;
+                        color: root.dark-theme ? #65d5c4 : #087e82;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                    AppButton {
+                        dark-theme: root.dark-theme;
+                        text: "提交月刊审核";
+                        clicked => { root.submission-requested(root.submission-title, root.submission-author, root.submission-date, root.submission-body); }
                     }
                 }
 
@@ -660,13 +787,14 @@ export component MainWindow inherits Window {
                         font-size: 13px;
                     }
 
-                    subject-input := LineEdit {
+                    subject-input := AppTextField {
+                        dark-theme: root.dark-theme;
                         placeholder-text: "反馈主题（2–80 个字符）";
                     }
 
-                    message-input := TextEdit {
+                    message-input := AppTextArea {
+                        dark-theme: root.dark-theme;
                         placeholder-text: "请填写反馈内容（10–3000 个字符）";
-                        height: 190px;
                     }
 
                     AppButton {
