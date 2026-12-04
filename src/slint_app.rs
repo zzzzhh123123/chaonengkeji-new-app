@@ -133,13 +133,21 @@ pub fn run() {
     let app = MainWindow::new().expect("无法创建超能科技原生界面");
     let settings = load_settings();
     let submission_draft = load_submission_draft();
+    let has_saved_draft = !submission_draft.title.is_empty()
+        || !submission_draft.author.is_empty()
+        || !submission_draft.publish_date.is_empty()
+        || !submission_draft.body.is_empty();
     app.set_dark_theme(settings.dark_theme);
     app.set_auto_refresh(settings.auto_refresh);
+    if has_saved_draft {
+        app.set_submission_status("已恢复上次自动保存的本地草稿。".into());
+    }
     app.set_submission_title(submission_draft.title.into());
     app.set_submission_author(submission_draft.author.into());
     app.set_submission_date(submission_draft.publish_date.into());
     app.set_submission_body(submission_draft.body.into());
     let admin_token: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let submission_in_progress = Arc::new(Mutex::new(false));
 
     // Public monthly articles and submission status.
     {
@@ -426,8 +434,20 @@ pub fn run() {
     // Submit the article to the existing public Netlify monthly-submit function.
     {
         let weak = app.as_weak();
+        let in_progress = submission_in_progress.clone();
         app.on_submission_requested(move |title, author, publish_date, body| {
             let weak = weak.clone();
+            let in_progress = in_progress.clone();
+            if let Some(app) = weak.upgrade() {
+                if let Ok(mut active) = in_progress.lock() {
+                    if *active {
+                        app.set_submission_status("投稿正在提交，请勿重复点击。".into());
+                        return;
+                    }
+                    *active = true;
+                }
+                app.set_submission_status("正在提交投稿，请稍候……".into());
+            }
             let title = title.to_string();
             let author = author.to_string();
             let publish_date = publish_date.to_string();
@@ -437,6 +457,9 @@ pub fn run() {
                     api.submit_monthly(&title, &author, &publish_date, &body)
                 });
                 let _ = slint::invoke_from_event_loop(move || {
+                    if let Ok(mut active) = in_progress.lock() {
+                        *active = false;
+                    }
                     if let Some(app) = weak.upgrade() {
                         match result {
                             Ok(message) => {
