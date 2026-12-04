@@ -1,9 +1,9 @@
 [package]
 name = "chaonengkeji-native"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 publish = false
-description = "超能科技 Windows 和 Android 全站 WebView 客户端"
+description = "超能科技 Slint 原生客户端，网站显示模块使用 Wry WebView"
 
 [lib]
 name = "chaonengkeji_native"
@@ -17,15 +17,25 @@ path = "src/main.rs"
 anyhow = "1.0"
 log = "0.4"
 wry = "0.57"
-tao = "0.37"
+
+[target.'cfg(windows)'.dependencies]
+slint = { version = "1.18", features = ["unstable-winit-030"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.13"
 jni = "0.21.0"
 paste = "1.0"
+tao = "0.37"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = "0.9.0"
+
+[build-dependencies]
+slint-build = "1.18"
+winres = "0.1"
 
 [package.metadata.cargo-android]
 app-activity-name = "com.chaonengkeji.nativeapp.MainActivity"

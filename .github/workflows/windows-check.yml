@@ -1,0 +1,27 @@
+name: Windows native client check
+
+on:
+  push:
+    branches:
+      - feature/slint-native-hybrid-ui
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check Windows client
+        run: cargo check
+      - name: Build Windows release executable
+        run: cargo build --release
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaonengkeji-windows-x64
+          path: target/release/chaonengkeji-native.exe
+          if-no-files-found: error
+          retention-days: 14

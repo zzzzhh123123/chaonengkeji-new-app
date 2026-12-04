@@ -1,4 +1,4 @@
-import { Button, LineEdit, ScrollView, TextEdit } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 
 export struct MonthlyListItem {
     id: string,
@@ -14,16 +14,120 @@ export struct ReviewListItem {
     created_at: string,
 }
 
+component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> dark-theme: true;
+    callback clicked();
+
+    height: 38px;
+    min-width: 104px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #b9c8da;
+    background: root.dark-theme ? #1b3550 : #e5edf7;
+
+    Text {
+        text: root.text;
+        color: root.dark-theme ? #f0f6ff : #172a42;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component AppTextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder-text: "";
+    in property <bool> dark-theme: true;
+    in property <InputType> input-type: InputType.text;
+    callback edited(string);
+
+    height: 44px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #aebed0;
+    background: root.dark-theme ? #102238 : #ffffff;
+
+    input := TextInput {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 24px;
+        height: parent.height;
+        vertical-alignment: center;
+        font-size: 14px;
+        color: root.dark-theme ? #f0f6ff : #172a42;
+        input-type: root.input-type;
+        text <=> root.text;
+        edited => { root.edited(root.text); }
+    }
+    if root.text == "" : Text {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.placeholder-text;
+        color: root.dark-theme ? #8fa4bb : #66788e;
+        font-size: 14px;
+        vertical-alignment: center;
+    }
+}
+
+component AppTextArea inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder-text: "";
+    in property <bool> dark-theme: true;
+    callback edited(string);
+
+    height: 190px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: root.dark-theme ? #35516f : #aebed0;
+    background: root.dark-theme ? #102238 : #ffffff;
+    clip: true;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+        editor := TextInput {
+            x: 12px;
+            y: 10px;
+            width: parent.width - 24px;
+            height: 1200px;
+            single-line: false;
+            wrap: word-wrap;
+            font-size: 14px;
+            color: root.dark-theme ? #f0f6ff : #172a42;
+            text <=> root.text;
+            edited => { root.edited(root.text); }
+        }
+    }
+    if root.text == "" : Text {
+        x: 12px;
+        y: 10px;
+        text: root.placeholder-text;
+        color: root.dark-theme ? #8fa4bb : #66788e;
+        font-size: 14px;
+    }
+}
+
 export component MainWindow inherits Window {
     title: "超能科技";
-    preferred-width: 980px;
-    preferred-height: 760px;
+    preferred-width: 1180px;
+    preferred-height: 820px;
     min-width: 360px;
     min-height: 600px;
-    background: #081321;
+    background: root.dark-theme ? #081321 : #f3f6fb;
 
     in-out property <string> active-page: "home";
     in-out property <string> connection-status: "正在检查云端连接…";
+    in-out property <bool> dark-theme: true;
+    in-out property <bool> auto-refresh: true;
+    in-out property <string> settings-status: "设置保存在本机，不会上传到云端。";
     in-out property <int> monthly-count: 0;
     in-out property <string> monthly-subpage: "articles";
     in-out property <string> monthly-summary: "点击刷新获取月刊数据。";
@@ -38,7 +142,13 @@ export component MainWindow inherits Window {
     in-out property <string> review-detail-body: "";
     in-out property <string> rejection-reason: "";
     in-out property <string> feedback-status: "反馈会通过现有超能科技后端提交。";
+    in-out property <string> submission-title: "";
+    in-out property <string> submission-author: "";
+    in-out property <string> submission-date: "";
+    in-out property <string> submission-body: "";
+    in-out property <string> submission-status: "草稿自动保存在本机，点击提交后才会上传。";
 
+    callback website-requested();
     callback refresh-requested();
     callback monthly-item-selected(string);
     callback admin-login(string, string);
@@ -47,13 +157,16 @@ export component MainWindow inherits Window {
     callback review-decision(string, string, string);
     callback admin-logout();
     callback feedback-submitted(string, string);
+    callback submission-draft-changed(string, string, string, string);
+    callback submission-requested(string, string, string, string);
+    callback settings-changed(bool, bool);
 
     VerticalLayout {
         spacing: 0px;
 
         Rectangle {
-            height: 68px;
-            background: #102039;
+            height: 76px;
+            background: root.dark-theme ? #102039 : #ffffff;
 
             HorizontalLayout {
                 padding-left: 20px;
@@ -62,7 +175,7 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "超能科技";
-                    color: #e9f4ff;
+                    color: root.dark-theme ? #e9f4ff : #14243a;
                     font-size: 25px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -79,68 +192,93 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "Windows  ·  Android";
-                    color: #9fb2cc;
+                    color: root.dark-theme ? #9fb2cc : #687b92;
                     font-size: 12px;
                     vertical-alignment: center;
                 }
             }
         }
 
-        Rectangle {
-            height: 52px;
-            background: #0d1a2c;
+        HorizontalLayout {
+            spacing: 0px;
 
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                spacing: 8px;
-
-                Button {
-                    text: "首页";
-                    clicked => { root.active-page = "home"; }
-                }
-                Button {
-                    text: "月刊";
-                    clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; }
-                }
-                Button {
-                    text: "审核中心";
-                    clicked => { root.active-page = "review"; }
-                }
-                Button {
-                    text: "意见反馈";
-                    clicked => { root.active-page = "feedback"; }
+            Rectangle {
+                width: 218px;
+                background: root.dark-theme ? #0d1a2c : #e8eef6;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: "工作空间";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "⌂   首页"; clicked => { root.active-page = "home"; } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "▤   月刊"; clicked => { root.active-page = "monthly"; root.monthly-subpage = "articles"; } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "✓   审核中心"; clicked => { root.active-page = "review"; } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "✎   我要投稿"; clicked => { root.active-page = "submission"; } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "✉   意见反馈"; clicked => { root.active-page = "feedback"; } }
+                    Rectangle {
+                        height: 1px;
+                        background: root.dark-theme ? #24405e : #d7e0eb;
+                    }
+                    Text {
+                        text: "系统";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "🌐   网站显示"; clicked => { root.website-requested(); } }
+                    AppButton {
+                        dark-theme: root.dark-theme; text: "⚙   设置"; clicked => { root.active-page = "settings"; } }
+                    Rectangle { }
+                    Text {
+                        text: "超能科技客户端";
+                        color: root.dark-theme ? #9fb2cc : #687b92;
+                        font-size: 11px;
+                    }
+                    Text {
+                        text: "VERSION 0.2.0";
+                        color: root.dark-theme ? #65d5c4 : #087e82;
+                        font-size: 10px;
+                    }
                 }
             }
-        }
 
         ScrollView {
             VerticalLayout {
-                padding: 20px;
-                spacing: 16px;
+                padding: 28px;
+                spacing: 20px;
 
                 if root.active-page == "home": VerticalLayout {
                     spacing: 14px;
 
                     Text {
                         text: "欢迎使用超能科技";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 27px;
                         font-weight: 700;
                     }
 
                     Text {
                         text: "原生客户端 · 月刊阅读 · 投稿审核 · 云端同步";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
 
                     Rectangle {
                         border-width: 1px;
-                        border-color: #24405e;
+                        border-color: root.dark-theme ? #24405e : #d7e0eb;
                         border-radius: 12px;
-                        background: #11243a;
+                        background: root.dark-theme ? #11243a : #ffffff;
                         min-height: 118px;
 
                         VerticalLayout {
@@ -148,16 +286,17 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "云端连接";
-                                color: #a9bad0;
+                                color: root.dark-theme ? #a9bad0 : #687b92;
                                 font-size: 13px;
                             }
                             Text {
                                 text: root.connection-status;
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 16px;
                                 wrap: word-wrap;
                             }
-                            Button {
+                            AppButton {
+                        dark-theme: root.dark-theme;
                                 text: "重新检查";
                                 clicked => { root.refresh-requested(); }
                             }
@@ -166,9 +305,9 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         border-width: 1px;
-                        border-color: #24405e;
+                        border-color: root.dark-theme ? #24405e : #d7e0eb;
                         border-radius: 12px;
-                        background: #11243a;
+                        background: root.dark-theme ? #11243a : #ffffff;
                         min-height: 112px;
 
                         VerticalLayout {
@@ -176,16 +315,17 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "已刊载投稿文章";
-                                color: #a9bad0;
+                                color: root.dark-theme ? #a9bad0 : #687b92;
                                 font-size: 13px;
                             }
                             Text {
                                 text: root.monthly-count;
-                                color: #f0f6ff;
+                                color: root.dark-theme ? #f0f6ff : #14243a;
                                 font-size: 29px;
                                 font-weight: 700;
                             }
-                            Button {
+                            AppButton {
+                        dark-theme: root.dark-theme;
                                 text: "打开月刊";
                                 clicked => { root.active-page = "monthly"; }
                             }
@@ -194,19 +334,19 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "软件模块";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 19px;
                         font-weight: 700;
                     }
                     Text {
-                        text: "月刊阅读：查看已刊载文章正文。\n审核中心：管理员登录后处理投稿、发布文章。\n意见反馈：继续使用现有云端反馈服务。";
-                        color: #a9bad0;
+                        text: "月刊阅读：查看已刊载文章正文。  |  审核中心：管理员登录后处理投稿、发布文章。  |  意见反馈：继续使用现有云端反馈服务。";
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
                     Text {
                         text: "管理员审核需要使用已加入网站管理员邮箱白名单的账号。";
-                        color: #e7bd72;
+                        color: root.dark-theme ? #e7bd72 : #8a5a00;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -217,20 +357,21 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "超科月刊";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "月刊阅读与投稿进度查询";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
 
                     HorizontalLayout {
                         spacing: 8px;
-                        Button {
+                        AppButton {
+                        dark-theme: root.dark-theme;
                             text: "月刊文章";
                             clicked => {
                                 root.monthly-subpage = "articles";
@@ -238,7 +379,8 @@ export component MainWindow inherits Window {
                                 root.monthly-detail-body = "";
                             }
                         }
-                        Button {
+                        AppButton {
+                        dark-theme: root.dark-theme;
                             text: "投稿公示";
                             clicked => {
                                 root.monthly-subpage = "public";
@@ -252,7 +394,7 @@ export component MainWindow inherits Window {
                         spacing: 12px;
                         Text {
                             text: "已刊载文章";
-                            color: #c6d8eb;
+                            color: root.dark-theme ? #c6d8eb : #33465e;
                             font-size: 17px;
                             font-weight: 650;
                         }
@@ -260,18 +402,19 @@ export component MainWindow inherits Window {
                             spacing: 10px;
                             Text {
                                 text: "已刊载投稿：";
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 14px;
                                 vertical-alignment: center;
                             }
                             Text {
                                 text: root.monthly-count;
-                                color: #f0f6ff;
+                                color: root.dark-theme ? #f0f6ff : #14243a;
                                 font-size: 15px;
                                 vertical-alignment: center;
                             }
                             Rectangle { }
-                            Button {
+                            AppButton {
+                        dark-theme: root.dark-theme;
                                 text: "刷新月刊";
                                 clicked => { root.refresh-requested(); }
                             }
@@ -279,9 +422,9 @@ export component MainWindow inherits Window {
 
                         for item in root.monthly-items: Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 10px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 68px;
 
                             HorizontalLayout {
@@ -292,19 +435,20 @@ export component MainWindow inherits Window {
                                     spacing: 5px;
                                     Text {
                                         text: item.title;
-                                        color: #e9f4ff;
+                                        color: root.dark-theme ? #e9f4ff : #14243a;
                                         font-size: 15px;
                                         font-weight: 650;
                                         wrap: word-wrap;
                                     }
                                     Text {
                                         text: item.publish_date;
-                                        color: #91a9c3;
+                                        color: root.dark-theme ? #91a9c3 : #687b92;
                                         font-size: 12px;
                                     }
                                 }
                                 Rectangle { }
-                                Button {
+                                AppButton {
+                        dark-theme: root.dark-theme;
                                     text: "阅读";
                                     clicked => { root.monthly-item-selected(item.id); }
                                 }
@@ -313,22 +457,22 @@ export component MainWindow inherits Window {
 
                         if root.monthly-detail-title != "": Rectangle {
                             border-width: 1px;
-                            border-color: #2c617c;
+                            border-color: root.dark-theme ? #2c617c : #d7e0eb;
                             border-radius: 12px;
-                            background: #10283e;
+                            background: root.dark-theme ? #10283e : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: root.monthly-detail-title;
-                                    color: #f0f6ff;
+                                    color: root.dark-theme ? #f0f6ff : #14243a;
                                     font-size: 21px;
                                     font-weight: 700;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: root.monthly-detail-body;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
@@ -340,31 +484,32 @@ export component MainWindow inherits Window {
                         spacing: 12px;
                         Text {
                             text: "投稿公示";
-                            color: #f0f6ff;
+                            color: root.dark-theme ? #f0f6ff : #14243a;
                             font-size: 20px;
                             font-weight: 700;
                         }
                         Text {
                             text: "在此查看投稿审核状态、处理结果及退回原因。公示信息来自网站现有投稿公示接口。";
-                            color: #a9bad0;
+                            color: root.dark-theme ? #a9bad0 : #687b92;
                             font-size: 13px;
                             wrap: word-wrap;
                         }
-                        Button {
+                        AppButton {
+                        dark-theme: root.dark-theme;
                             text: "刷新投稿公示";
                             clicked => { root.refresh-requested(); }
                         }
                         Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 12px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 110px;
                             VerticalLayout {
                                 padding: 14px;
                                 Text {
                                     text: root.monthly-summary;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
@@ -377,13 +522,13 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: "月刊投稿审核中心";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "使用网站管理员账号登录。登录令牌仅保留在当前软件进程内。";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
@@ -392,26 +537,29 @@ export component MainWindow inherits Window {
                         spacing: 10px;
                         Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 12px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: "管理员登录";
-                                    color: #e9f4ff;
+                                    color: root.dark-theme ? #e9f4ff : #14243a;
                                     font-size: 17px;
                                     font-weight: 650;
                                 }
-                                email-input := LineEdit {
+                                email-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "管理员邮箱";
                                 }
-                                password-input := LineEdit {
+                                password-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "管理员密码";
                                     input-type: InputType.password;
                                 }
-                                Button {
+                                AppButton {
+                        dark-theme: root.dark-theme;
                                     text: "登录审核后台";
                                     clicked => {
                                         root.admin-login(email-input.text, password-input.text);
@@ -427,16 +575,18 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: "管理员已登录";
-                                color: #65d5c4;
+                                color: root.dark-theme ? #65d5c4 : #087e82;
                                 font-size: 14px;
                                 vertical-alignment: center;
                             }
                             Rectangle { }
-                            Button {
+                            AppButton {
+                        dark-theme: root.dark-theme;
                                 text: "刷新列表";
                                 clicked => { root.refresh-review-requested(); }
                             }
-                            Button {
+                            AppButton {
+                        dark-theme: root.dark-theme;
                                 text: "退出登录";
                                 clicked => { root.admin-logout(); }
                             }
@@ -444,16 +594,16 @@ export component MainWindow inherits Window {
 
                         Text {
                             text: root.review-status;
-                            color: #a9bad0;
+                            color: root.dark-theme ? #a9bad0 : #687b92;
                             font-size: 13px;
                             wrap: word-wrap;
                         }
 
                         for item in root.review-items: Rectangle {
                             border-width: 1px;
-                            border-color: #24405e;
+                            border-color: root.dark-theme ? #24405e : #d7e0eb;
                             border-radius: 10px;
-                            background: #11243a;
+                            background: root.dark-theme ? #11243a : #ffffff;
                             min-height: 78px;
                             HorizontalLayout {
                                 padding: 10px;
@@ -463,19 +613,20 @@ export component MainWindow inherits Window {
                                     alignment: center;
                                     Text {
                                         text: item.title;
-                                        color: #e9f4ff;
+                                        color: root.dark-theme ? #e9f4ff : #14243a;
                                         font-size: 14px;
                                         font-weight: 650;
                                         wrap: word-wrap;
                                     }
                                     Text {
                                         text: item.publish_date + "  ·  " + item.status;
-                                        color: #91a9c3;
+                                        color: root.dark-theme ? #91a9c3 : #687b92;
                                         font-size: 12px;
                                     }
                                 }
                                 Rectangle { }
-                                Button {
+                                AppButton {
+                        dark-theme: root.dark-theme;
                                     text: "查看";
                                     clicked => { root.review-item-selected(item.id); }
                                 }
@@ -484,43 +635,46 @@ export component MainWindow inherits Window {
 
                         if root.selected-review-id != "": Rectangle {
                             border-width: 1px;
-                            border-color: #2c617c;
+                            border-color: root.dark-theme ? #2c617c : #d7e0eb;
                             border-radius: 12px;
-                            background: #10283e;
+                            background: root.dark-theme ? #10283e : #ffffff;
                             VerticalLayout {
                                 padding: 16px;
                                 spacing: 10px;
                                 Text {
                                     text: root.review-detail-title;
-                                    color: #f0f6ff;
+                                    color: root.dark-theme ? #f0f6ff : #14243a;
                                     font-size: 21px;
                                     font-weight: 700;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: root.review-detail-body;
-                                    color: #d4e2f0;
+                                    color: root.dark-theme ? #d4e2f0 : #33465e;
                                     font-size: 14px;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: "拒绝原因（拒绝时选填）";
-                                    color: #a9bad0;
+                                    color: root.dark-theme ? #a9bad0 : #687b92;
                                     font-size: 13px;
                                 }
-                                reason-input := LineEdit {
+                                reason-input := AppTextField {
+                                    dark-theme: root.dark-theme;
                                     placeholder-text: "填写需要告知投稿者的原因";
                                     text <=> root.rejection-reason;
                                 }
                                 HorizontalLayout {
                                     spacing: 10px;
-                                    Button {
+                                    AppButton {
+                        dark-theme: root.dark-theme;
                                         text: "通过并发布";
                                         clicked => {
                                             root.review-decision(root.selected-review-id, "approve", reason-input.text);
                                         }
                                     }
-                                    Button {
+                                    AppButton {
+                        dark-theme: root.dark-theme;
                                         text: "拒绝投稿";
                                         clicked => {
                                             root.review-decision(root.selected-review-id, "reject", reason-input.text);
@@ -533,36 +687,133 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: root.review-status;
-                        color: #e7bd72;
+                        color: root.dark-theme ? #e7bd72 : #8a5a00;
                         font-size: 13px;
                         wrap: word-wrap;
                     }
                 }
 
+                if root.active-page == "submission": VerticalLayout {
+                    spacing: 14px;
+                    Text {
+                        text: "月刊投稿";
+                        color: root.dark-theme ? #f0f6ff : #14243a;
+                        font-size: 27px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "在这里撰写文章。内容会自动保存到本机，不会在编辑时上传。";
+                        color: root.dark-theme ? #a9bad0 : #687b92;
+                        font-size: 14px;
+                        wrap: word-wrap;
+                    }
+                    Text { text: "文章标题"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    title-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "请输入文章标题（2–120 个字符）";
+                        text <=> root.submission-title;
+                        edited(value) => { root.submission-draft-changed(value, root.submission-author, root.submission-date, root.submission-body); }
+                    }
+                    Text { text: "编辑者"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    author-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "填写编辑者（最多 60 个字符）";
+                        text <=> root.submission-author;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, value, root.submission-date, root.submission-body); }
+                    }
+                    Text { text: "文章日期（YYYY-MM-DD）"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    date-input := AppTextField {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "例如：2026-12-04";
+                        text <=> root.submission-date;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, root.submission-author, value, root.submission-body); }
+                    }
+                    Text { text: "正文"; color: root.dark-theme ? #c6d8eb : #33465e; font-size: 13px; font-weight: 650; }
+                    body-input := AppTextArea {
+                        dark-theme: root.dark-theme;
+                        placeholder-text: "在这里输入文章正文……";
+                        text <=> root.submission-body;
+                        edited(value) => { root.submission-draft-changed(root.submission-title, root.submission-author, root.submission-date, value); }
+                    }
+                    Text {
+                        text: root.submission-status;
+                        color: root.dark-theme ? #65d5c4 : #087e82;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                    AppButton {
+                        dark-theme: root.dark-theme;
+                        text: "提交月刊审核";
+                        clicked => { root.submission-requested(root.submission-title, root.submission-author, root.submission-date, root.submission-body); }
+                    }
+                }
+
+                if root.active-page == "settings": VerticalLayout {
+                    spacing: 18px;
+                    Text { text: "设置"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 28px; font-weight: 700; }
+                    Text { text: "管理客户端外观、启动行为与本机偏好。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 14px; wrap: word-wrap; }
+                    Rectangle {
+                        border-width: 1px; border-color: root.dark-theme ? #24405e : #d7e0eb;
+                        border-radius: 14px; background: root.dark-theme ? #11243a : #ffffff; min-height: 126px;
+                        VerticalLayout {
+                            padding: 18px; spacing: 10px;
+                            Text { text: "外观"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 17px; font-weight: 700; }
+                            Text { text: root.dark-theme ? "当前使用深色主题，适合低光环境。" : "当前使用浅色主题，适合明亮环境。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; }
+                            AppButton {
+                        dark-theme: root.dark-theme; text: root.dark-theme ? "切换为浅色主题" : "切换为深色主题"; clicked => { root.dark-theme = !root.dark-theme; root.settings-changed(root.dark-theme, root.auto-refresh); } }
+                        }
+                    }
+                    Rectangle {
+                        border-width: 1px; border-color: root.dark-theme ? #24405e : #d7e0eb;
+                        border-radius: 14px; background: root.dark-theme ? #11243a : #ffffff; min-height: 150px;
+                        VerticalLayout {
+                            padding: 18px; spacing: 10px;
+                            Text { text: "启动与同步"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 17px; font-weight: 700; }
+                            Text { text: root.auto-refresh ? "启动软件后自动读取月刊与投稿公示。" : "启动软件时不自动请求云端数据，可在首页或月刊页面手动刷新。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; wrap: word-wrap; }
+                            AppButton {
+                        dark-theme: root.dark-theme; text: root.auto-refresh ? "关闭启动时自动同步" : "开启启动时自动同步"; clicked => { root.auto-refresh = !root.auto-refresh; root.settings-changed(root.dark-theme, root.auto-refresh); } }
+                            AppButton {
+                        dark-theme: root.dark-theme; text: "立即同步云端数据"; clicked => { root.refresh-requested(); } }
+                        }
+                    }
+                    Rectangle {
+                        border-width: 1px; border-color: root.dark-theme ? #24405e : #d7e0eb;
+                        border-radius: 14px; background: root.dark-theme ? #11243a : #ffffff; min-height: 126px;
+                        VerticalLayout {
+                            padding: 18px; spacing: 8px;
+                            Text { text: "关于超能科技"; color: root.dark-theme ? #f0f6ff : #14243a; font-size: 17px; font-weight: 700; }
+                            Text { text: "桌面客户端 0.2.0  ·  Slint 原生界面 + Wry 网站窗口"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; wrap: word-wrap; }
+                            Text { text: "网站显示会单独打开内置网页窗口；其他工作区页面由原生界面呈现。"; color: root.dark-theme ? #a9bad0 : #687b92; font-size: 13px; wrap: word-wrap; }
+                        }
+                    }
+                    Text { text: root.settings-status; color: root.dark-theme ? #65d5c4 : #087e82; font-size: 13px; wrap: word-wrap; }
+                }
                 if root.active-page == "feedback": VerticalLayout {
                     spacing: 12px;
                     Text {
                         text: "意见反馈";
-                        color: #f0f6ff;
+                        color: root.dark-theme ? #f0f6ff : #14243a;
                         font-size: 25px;
                         font-weight: 700;
                     }
                     Text {
                         text: "反馈会写入现有 Supabase 数据库，不会新建数据库。";
-                        color: #a9bad0;
+                        color: root.dark-theme ? #a9bad0 : #687b92;
                         font-size: 13px;
                     }
 
-                    subject-input := LineEdit {
+                    subject-input := AppTextField {
+                        dark-theme: root.dark-theme;
                         placeholder-text: "反馈主题（2–80 个字符）";
                     }
 
-                    message-input := TextEdit {
+                    message-input := AppTextArea {
+                        dark-theme: root.dark-theme;
                         placeholder-text: "请填写反馈内容（10–3000 个字符）";
-                        height: 190px;
                     }
 
-                    Button {
+                    AppButton {
+                        dark-theme: root.dark-theme;
                         text: "提交反馈";
                         clicked => {
                             root.feedback-submitted(subject-input.text, message-input.text);
@@ -571,12 +822,13 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: root.feedback-status;
-                        color: #65d5c4;
+                        color: root.dark-theme ? #65d5c4 : #087e82;
                         font-size: 14px;
                         wrap: word-wrap;
                     }
                 }
             }
+        }
         }
     }
 }
