@@ -39,6 +39,7 @@ export component MainWindow inherits Window {
     in-out property <string> rejection-reason: "";
     in-out property <string> feedback-status: "反馈会通过现有超能科技后端提交。";
 
+    callback website-requested();
     callback refresh-requested();
     callback monthly-item-selected(string);
     callback admin-login(string, string);
@@ -110,6 +111,10 @@ export component MainWindow inherits Window {
                 Button {
                     text: "意见反馈";
                     clicked => { root.active-page = "feedback"; }
+                }
+                Button {
+                    text: "网站显示";
+                    clicked => { root.website-requested(); }
                 }
             }
         }
