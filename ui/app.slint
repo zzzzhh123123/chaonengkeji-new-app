@@ -61,10 +61,19 @@ component AppTextField inherits Rectangle {
         vertical-alignment: center;
         font-size: 14px;
         color: root.dark-theme ? #f0f6ff : #172a42;
-        placeholder-text: root.placeholder-text;
         input-type: root.input-type;
         text <=> root.text;
         edited => { root.edited(root.text); }
+    }
+    if root.text == "" : Text {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.placeholder-text;
+        color: root.dark-theme ? #8fa4bb : #66788e;
+        font-size: 14px;
+        vertical-alignment: center;
     }
 }
 
@@ -93,10 +102,16 @@ component AppTextArea inherits Rectangle {
             wrap: word-wrap;
             font-size: 14px;
             color: root.dark-theme ? #f0f6ff : #172a42;
-            placeholder-text: root.placeholder-text;
             text <=> root.text;
             edited => { root.edited(root.text); }
         }
+    }
+    if root.text == "" : Text {
+        x: 12px;
+        y: 10px;
+        text: root.placeholder-text;
+        color: root.dark-theme ? #8fa4bb : #66788e;
+        font-size: 14px;
     }
 }
 
