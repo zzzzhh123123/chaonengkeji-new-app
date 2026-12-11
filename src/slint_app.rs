@@ -11,7 +11,7 @@ use slint::winit_030::{
     invoke_from_active_event_loop,
     winit::{
         dpi::LogicalSize,
-        platform::windows::WindowExtWindows,
+        raw_window_handle::{HasWindowHandle, RawWindowHandle},
         window::{Window, WindowLevel},
     },
 };
@@ -54,8 +54,8 @@ const CLOSE_BUTTON_SCRIPT: &str = r#"(() => {
 unsafe extern "system" fn website_window_subclass(
     hwnd: windows_sys::Win32::Foundation::HWND,
     message: u32,
-    _wparam: windows_sys::Win32::UI::WindowsAndMessaging::WPARAM,
-    _lparam: windows_sys::Win32::UI::WindowsAndMessaging::LPARAM,
+    _wparam: windows_sys::Win32::Foundation::WPARAM,
+    _lparam: windows_sys::Win32::Foundation::LPARAM,
     _subclass_id: usize,
     _reference_data: usize,
 ) -> windows_sys::Win32::Foundation::LRESULT {
@@ -70,7 +70,7 @@ unsafe extern "system" fn website_window_subclass(
     }
 
     unsafe {
-        windows_sys::Win32::UI::Controls::DefSubclassProc(
+        windows_sys::Win32::UI::Shell::DefSubclassProc(
             hwnd,
             message,
             _wparam,
@@ -607,13 +607,17 @@ pub fn run() {
             let window = Arc::new(window);
             #[cfg(target_os = "windows")]
             unsafe {
-                use windows_sys::Win32::UI::Controls::SetWindowSubclass;
-                let _ = SetWindowSubclass(
-                    window.hwnd() as windows_sys::Win32::Foundation::HWND,
-                    Some(website_window_subclass),
-                    1,
-                    0,
-                );
+                use windows_sys::Win32::UI::Shell::SetWindowSubclass;
+                if let Ok(handle) = window.window_handle() {
+                    if let RawWindowHandle::Win32(win32_handle) = handle.as_raw() {
+                        let _ = SetWindowSubclass(
+                            win32_handle.hwnd.get() as windows_sys::Win32::Foundation::HWND,
+                            Some(website_window_subclass),
+                            1,
+                            0,
+                        );
+                    }
+                }
             }
             let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
