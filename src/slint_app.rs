@@ -618,6 +618,8 @@ pub fn run() {
             let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
+                // Keep a known opaque background while WebView2 paints the first frame.
+                .with_background_color((255, 255, 255, 255))
                 .with_initialization_script_for_main_only(CLOSE_BUTTON_SCRIPT, true)
                 .with_ipc_handler(move |request| {
                     if request.body() == "close-window" {
