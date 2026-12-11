@@ -9,6 +9,7 @@ use crate::models::{
 };
 
 const FUNCTIONS_BASE: &str = "https://chaonengkeji.netlify.app/.netlify/functions";
+const MONTHLY_SUBMIT_ENDPOINT: &str = "https://chaonengkeji.netlify.app/.netlify/functions/monthly-submit";
 
 pub struct ApiClient {
     client: Client,
@@ -214,7 +215,9 @@ impl ApiClient {
         }
 
         let response = self.client
-            .post(format!("{FUNCTIONS_BASE}/monthly-submit"))
+            .post(MONTHLY_SUBMIT_ENDPOINT)
+            // Submissions can take longer when the serverless function is cold-starting.
+            .timeout(Duration::from_secs(45))
             .json(&json!({
                 "title": title.trim(),
                 "author": author.trim(),
@@ -223,7 +226,11 @@ impl ApiClient {
                 "website": ""
             }))
             .send()
-            .map_err(|error| format!("投稿请求失败：{error}"))?;
+            .map_err(|error| {
+                format!(
+                    "投稿请求失败。目标接口：{MONTHLY_SUBMIT_ENDPOINT}；网络诊断：{error}"
+                )
+            })?;
 
         let status = response.status();
         let body = response.json::<MonthlySubmitResponse>()
