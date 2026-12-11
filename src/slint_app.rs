@@ -11,6 +11,7 @@ use slint::winit_030::{
     invoke_from_active_event_loop,
     winit::{
         dpi::LogicalSize,
+        platform::windows::WindowExtWindows,
         window::{Window, WindowLevel},
     },
 };
@@ -45,6 +46,38 @@ const CLOSE_BUTTON_SCRIPT: &str = r#"(() => {
         installCloseButton();
     }
 })();"#;
+
+// Intercept the native title-bar close command for the secondary WebView window.
+ // Slint owns the Winit event loop, so this window does not receive an application-level
+ // CloseRequested handler. Hiding it keeps the WebView alive and allows reopening it.
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn website_window_subclass(
+    hwnd: windows_sys::Win32::Foundation::HWND,
+    message: u32,
+    _wparam: windows_sys::Win32::UI::WindowsAndMessaging::WPARAM,
+    _lparam: windows_sys::Win32::UI::WindowsAndMessaging::LPARAM,
+    _subclass_id: usize,
+    _reference_data: usize,
+) -> windows_sys::Win32::Foundation::LRESULT {
+    if message == windows_sys::Win32::UI::WindowsAndMessaging::WM_CLOSE {
+        unsafe {
+            windows_sys::Win32::UI::WindowsAndMessaging::ShowWindow(
+                hwnd,
+                windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE,
+            );
+        }
+        return 0;
+    }
+
+    unsafe {
+        windows_sys::Win32::UI::Controls::DefSubclassProc(
+            hwnd,
+            message,
+            _wparam,
+            _lparam,
+        )
+    }
+}
 
 thread_local! {
     // Wry and Winit windows are UI-thread objects and must remain on the event-loop thread.
@@ -572,6 +605,16 @@ pub fn run() {
             };
 
             let window = Arc::new(window);
+            #[cfg(target_os = "windows")]
+            unsafe {
+                use windows_sys::Win32::UI::Controls::SetWindowSubclass;
+                let _ = SetWindowSubclass(
+                    window.hwnd() as windows_sys::Win32::Foundation::HWND,
+                    Some(website_window_subclass),
+                    1,
+                    0,
+                );
+            }
             let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
