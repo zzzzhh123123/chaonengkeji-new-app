@@ -1,4 +1,4 @@
-name: Windows native client check
+name: Windows native client check and package
 
 on:
   push:
@@ -13,15 +13,39 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
+
       - name: Check Windows client
         run: cargo check
+
       - name: Build Windows release executable
         run: cargo build --release
-      - name: Upload Windows executable
+
+      - name: Assemble portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/Chaonengkeji | Out-Null
+          Copy-Item target/release/chaonengkeji.exe dist/Chaonengkeji/chaonengkeji.exe
+          Copy-Item README.md dist/Chaonengkeji/使用说明.md
+          @'
+          超能科技 Windows 客户端
+          
+          运行：双击 chaonengkeji.exe
+          
+          系统要求：
+          - Windows 10/11 x64
+          - Microsoft Edge WebView2 Runtime
+          
+          首次启动需要网络连接以访问超能科技网站和云端服务。
+          本程序为免安装便携版。设置和投稿草稿保存在当前 Windows 用户的 %APPDATA%\\Chaonengkeji 目录。
+          '@ | Set-Content -Encoding UTF8 dist/Chaonengkeji/运行说明.txt
+          Compress-Archive -Path dist/Chaonengkeji -DestinationPath dist/Chaonengkeji-Windows-x64.zip -Force
+
+      - name: Upload Windows portable package
         uses: actions/upload-artifact@v4
         with:
-          name: chaonengkeji-windows-x64
-          path: target/release/chaonengkeji-native.exe
+          name: Chaonengkeji-Windows-x64
+          path: dist/Chaonengkeji-Windows-x64.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
