@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/slint-native-hybrid-ui
+      - feature/automatic-updates
   pull_request:
     branches:
       - main
+      - feature/slint-native-hybrid-ui
 
 jobs:
   windows-build:
