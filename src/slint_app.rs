@@ -573,22 +573,15 @@ pub fn run() {
         });
     }
 
-    // Website is deliberately a separate Wry window. The in-page close control
-    // hides this secondary window and returns the user to the Slint workspace.
+    // Website is deliberately a separate Wry window. Recreate the secondary
+    // window on each request: after WM_CLOSE is intercepted and the window is
+    // hidden, some Winit/Windows combinations do not reliably show that same
+    // HWND again. Dropping the old WebView and Window on the UI thread avoids
+    // reusing a stale native window handle.
     app.on_website_requested(|| {
         if let Err(error) = invoke_from_active_event_loop(|event_loop| {
-            let already_open = WEBSITE_WINDOW.with(|slot| {
-                if let Some((window, _)) = slot.borrow().as_ref() {
-                    let _ = window.set_visible(true);
-                    window.focus_window();
-                    true
-                } else {
-                    false
-                }
-            });
-            if already_open {
-                return;
-            }
+            let previous_window = WEBSITE_WINDOW.with(|slot| slot.borrow_mut().take());
+            drop(previous_window);
 
             let attributes = Window::default_attributes()
                 .with_title("超能科技 - 网站显示")
