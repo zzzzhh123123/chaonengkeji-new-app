@@ -5,6 +5,7 @@ on:
     branches:
       - feature/slint-native-hybrid-ui
       - feature/automatic-updates
+      - feature/automatic-updates
       - feature/updater-test-channel
   pull_request:
     branches:
