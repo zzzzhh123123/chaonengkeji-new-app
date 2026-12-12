@@ -11,6 +11,7 @@ use slint::winit_030::{
     invoke_from_active_event_loop,
     winit::{
         dpi::LogicalSize,
+        raw_window_handle::{HasWindowHandle, RawWindowHandle},
         window::{Window, WindowLevel},
     },
 };
@@ -45,6 +46,38 @@ const CLOSE_BUTTON_SCRIPT: &str = r#"(() => {
         installCloseButton();
     }
 })();"#;
+
+// Intercept the native title-bar close command for the secondary WebView window.
+ // Slint owns the Winit event loop, so this window does not receive an application-level
+ // CloseRequested handler. Hiding it keeps the WebView alive and allows reopening it.
+#[cfg(target_os = "windows")]
+unsafe extern "system" fn website_window_subclass(
+    hwnd: windows_sys::Win32::Foundation::HWND,
+    message: u32,
+    _wparam: windows_sys::Win32::Foundation::WPARAM,
+    _lparam: windows_sys::Win32::Foundation::LPARAM,
+    _subclass_id: usize,
+    _reference_data: usize,
+) -> windows_sys::Win32::Foundation::LRESULT {
+    if message == windows_sys::Win32::UI::WindowsAndMessaging::WM_CLOSE {
+        unsafe {
+            windows_sys::Win32::UI::WindowsAndMessaging::ShowWindow(
+                hwnd,
+                windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE,
+            );
+        }
+        return 0;
+    }
+
+    unsafe {
+        windows_sys::Win32::UI::Shell::DefSubclassProc(
+            hwnd,
+            message,
+            _wparam,
+            _lparam,
+        )
+    }
+}
 
 thread_local! {
     // Wry and Winit windows are UI-thread objects and must remain on the event-loop thread.
@@ -540,22 +573,15 @@ pub fn run() {
         });
     }
 
-    // Website is deliberately a separate Wry window. The in-page close control
-    // hides this secondary window and returns the user to the Slint workspace.
+    // Website is deliberately a separate Wry window. Recreate the secondary
+    // window on each request: after WM_CLOSE is intercepted and the window is
+    // hidden, some Winit/Windows combinations do not reliably show that same
+    // HWND again. Dropping the old WebView and Window on the UI thread avoids
+    // reusing a stale native window handle.
     app.on_website_requested(|| {
         if let Err(error) = invoke_from_active_event_loop(|event_loop| {
-            let already_open = WEBSITE_WINDOW.with(|slot| {
-                if let Some((window, _)) = slot.borrow().as_ref() {
-                    let _ = window.set_visible(true);
-                    window.focus_window();
-                    true
-                } else {
-                    false
-                }
-            });
-            if already_open {
-                return;
-            }
+            let previous_window = WEBSITE_WINDOW.with(|slot| slot.borrow_mut().take());
+            drop(previous_window);
 
             let attributes = Window::default_attributes()
                 .with_title("超能科技 - 网站显示")
@@ -572,9 +598,25 @@ pub fn run() {
             };
 
             let window = Arc::new(window);
+            #[cfg(target_os = "windows")]
+            unsafe {
+                use windows_sys::Win32::UI::Shell::SetWindowSubclass;
+                if let Ok(handle) = window.window_handle() {
+                    if let RawWindowHandle::Win32(win32_handle) = handle.as_raw() {
+                        let _ = SetWindowSubclass(
+                            win32_handle.hwnd.get() as windows_sys::Win32::Foundation::HWND,
+                            Some(website_window_subclass),
+                            1,
+                            0,
+                        );
+                    }
+                }
+            }
             let close_window = Arc::clone(&window);
             let webview = match WebViewBuilder::new()
                 .with_url(WEBSITE_URL)
+                // Keep a known opaque background while WebView2 paints the first frame.
+                .with_background_color((255, 255, 255, 255))
                 .with_initialization_script_for_main_only(CLOSE_BUTTON_SCRIPT, true)
                 .with_ipc_handler(move |request| {
                     if request.body() == "close-window" {
