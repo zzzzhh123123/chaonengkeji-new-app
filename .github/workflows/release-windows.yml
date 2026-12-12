@@ -1,0 +1,51 @@
+name: Publish Windows release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Windows release executable
+        run: cargo build --release --bin chaonengkeji
+
+      - name: Package and calculate SHA-256
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/Chaonengkeji | Out-Null
+          Copy-Item target/release/chaonengkeji.exe dist/Chaonengkeji/chaonengkeji.exe
+          Copy-Item README.md dist/Chaonengkeji/使用说明.md
+          @'
+          超能科技 Windows 客户端
+
+          运行：双击 chaonengkeji.exe
+
+          系统要求：
+          - Windows 10/11 x64
+          - Microsoft Edge WebView2 Runtime
+
+          设置和投稿草稿保存在当前 Windows 用户的 %APPDATA%\\Chaonengkeji 目录。
+          '@ | Set-Content -Encoding UTF8 dist/Chaonengkeji/运行说明.txt
+          Compress-Archive -Path dist/Chaonengkeji -DestinationPath dist/Chaonengkeji-Windows-x64.zip -Force
+          $exeHash = (Get-FileHash target/release/chaonengkeji.exe -Algorithm SHA256).Hash.ToLower()
+          "$exeHash  chaonengkeji.exe" | Set-Content -Encoding ASCII dist/sha256.txt
+          Copy-Item target/release/chaonengkeji.exe dist/chaonengkeji.exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/chaonengkeji.exe
+            dist/sha256.txt
+            dist/Chaonengkeji-Windows-x64.zip
