@@ -29,7 +29,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shel
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.13"
 jni = "0.21.0"
-paste = "1.0"
+paste = "0.1"
 tao = "0.37"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
@@ -48,6 +48,7 @@ app-dependencies = [
     "androidx.activity:activity-ktx:1.10.1",
     "androidx.lifecycle:lifecycle-process:2.10.0",
 ]
+app-permissions = ["android.permission.INTERNET"]
 vulkan-validation = false
 
 [package.metadata.cargo-android.env-vars]
