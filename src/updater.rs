@@ -1,0 +1,148 @@
+use reqwest::blocking::Client;
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    path::PathBuf,
+    process::{Command, Stdio},
+    time::Duration,
+};
+
+const REPOSITORY: &str = "zzzzhh123123/chaonengkeji-new-app";
+const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Clone, Debug)]
+pub struct AvailableUpdate {
+    pub version: String,
+    pub notes: String,
+    exe_url: String,
+    sha256_url: String,
+}
+
+fn client() -> Result<Client, String> {
+    Client::builder()
+        .user_agent(concat!("Chaonengkeji/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("无法初始化更新网络连接：{e}"))
+}
+
+pub fn check_latest() -> Result<Option<AvailableUpdate>, String> {
+    let response = client()?
+        .get(format!("https://api.github.com/repos/{REPOSITORY}/releases/latest"))
+        .send()
+        .map_err(|e| format!("检查更新失败：{e}"))?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    let response = response.error_for_status().map_err(|e| format!("读取 GitHub Release 失败：{e}"))?;
+    let release: serde_json::Value = response.json().map_err(|e| format!("解析版本信息失败：{e}"))?;
+    let tag = release.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
+    let version = tag.strip_prefix('v').unwrap_or(tag);
+    if !valid_version(version) {
+        return Err("GitHub Release 的版本号格式无效。".into());
+    }
+    if compare_versions(version, CURRENT_VERSION) <= 0 {
+        return Ok(None);
+    }
+    let assets = release.get("assets").and_then(|v| v.as_array()).ok_or("Release 缺少文件列表。")?;
+    let asset_url = |name: &str| assets.iter().find(|asset|
+        asset.get("name").and_then(|v| v.as_str()) == Some(name)
+    ).and_then(|asset| asset.get("browser_download_url")).and_then(|v| v.as_str()).map(str::to_owned);
+    let exe_url = asset_url("chaonengkeji.exe").ok_or("Release 缺少 chaonengkeji.exe。")?;
+    let sha256_url = asset_url("sha256.txt").ok_or("Release 缺少 sha256.txt 校验文件。")?;
+    let notes = release.get("body").and_then(|v| v.as_str()).unwrap_or("此版本未提供更新说明。").to_string();
+    Ok(Some(AvailableUpdate { version: version.to_string(), notes, exe_url, sha256_url }))
+}
+
+fn valid_version(value: &str) -> bool {
+    let core = value.split('-').next().unwrap_or("");
+    let parts: Vec<_> = core.split('.').collect();
+    parts.len() == 3 && parts.iter().all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn compare_versions(left: &str, right: &str) -> i8 {
+    let parse = |v: &str| -> Vec<u64> {
+        v.split('.').take(3).map(|p| p.parse().unwrap_or(0)).collect()
+    };
+    let a = parse(left);
+    let b = parse(right);
+    for i in 0..3 {
+        match a[i].cmp(&b[i]) {
+            std::cmp::Ordering::Greater => return 1,
+            std::cmp::Ordering::Less => return -1,
+            std::cmp::Ordering::Equal => {}
+        }
+    }
+    0
+}
+
+pub fn download_and_launch(update: &AvailableUpdate) -> Result<(), String> {
+    let http = client()?;
+    let sha_text = http.get(&update.sha256_url).send()
+        .and_then(reqwest::blocking::Response::error_for_status)
+        .map_err(|e| format!("下载校验文件失败：{e}"))?
+        .text().map_err(|e| format!("读取校验文件失败：{e}"))?;
+    let expected = sha_text.lines().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        let hash = fields.next()?;
+        if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            Some(hash.to_ascii_lowercase())
+        } else { None }
+    }).ok_or("校验文件中没有有效的 SHA-256。")?;
+
+    let bytes = http.get(&update.exe_url).send()
+        .and_then(reqwest::blocking::Response::error_for_status)
+        .map_err(|e| format!("下载更新失败：{e}"))?
+        .bytes().map_err(|e| format!("读取更新文件失败：{e}"))?;
+    if bytes.len() < 1024 * 1024 {
+        return Err("下载文件大小异常，已取消更新。".into());
+    }
+    let actual = format!("{:x}", Sha256::digest(&bytes));
+    if actual != expected {
+        return Err("SHA-256 校验失败，旧版本未作任何更改。".into());
+    }
+
+    let target = std::env::current_exe().map_err(|e| format!("无法定位当前程序：{e}"))?;
+    let temp_dir = std::env::temp_dir().join("ChaonengkejiUpdate");
+    fs::create_dir_all(&temp_dir).map_err(|e| format!("无法创建临时更新目录：{e}"))?;
+    let staged = temp_dir.join("chaonengkeji.new.exe");
+    fs::write(&staged, &bytes).map_err(|e| format!("保存更新文件失败：{e}"))?;
+
+    let script_path = temp_dir.join("install-update.ps1");
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$parentPid = [int]$args[0]
+$staged = $args[1]
+$target = $args[2]
+$backup = "$target.previous"
+try {
+    Wait-Process -Id $parentPid -ErrorAction SilentlyContinue
+    if (Test-Path $backup) { Remove-Item -LiteralPath $backup -Force }
+    if (Test-Path $target) { Move-Item -LiteralPath $target -Destination $backup -Force }
+    try {
+        Move-Item -LiteralPath $staged -Destination $target -Force
+        Start-Process -FilePath $target
+        Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+    } catch {
+        if (Test-Path $target) { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $backup) { Move-Item -LiteralPath $backup -Destination $target -Force }
+        throw
+    }
+} catch {
+    exit 1
+}
+"#;
+    fs::write(&script_path, script).map_err(|e| format!("无法准备安装程序：{e}"))?;
+    let pid = std::process::id().to_string();
+    Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&script_path)
+        .arg(pid)
+        .arg(&staged)
+        .arg(&target)
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+        .spawn().map_err(|e| format!("无法启动更新安装程序：{e}"))?;
+    std::process::exit(0);
+}
+
+pub fn current_version() -> &'static str { CURRENT_VERSION }
