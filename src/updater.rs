@@ -26,17 +26,45 @@ fn client() -> Result<Client, String> {
 }
 
 pub fn check_latest() -> Result<Option<AvailableUpdate>, String> {
-    let response = client()?
-        .get(format!("https://api.github.com/repos/{REPOSITORY}/releases/latest"))
-        .send()
-        .map_err(|e| format!("检查更新失败：{e}"))?;
-    if response.status() == reqwest::StatusCode::NOT_FOUND {
+    let http = client()?;
+    // Test builds only inspect explicitly marked prereleases. Stable builds continue
+    // to use GitHub's latest-release endpoint and can never see the test channel.
+    let release = if option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test") {
+        let response = http
+            .get(format!("https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"))
+            .send()
+            .map_err(|e| format!("检查测试更新失败：{e}"))?
+            .error_for_status()
+            .map_err(|e| format!("读取测试 Release 失败：{e}"))?;
+        let releases: Vec<serde_json::Value> = response
+            .json()
+            .map_err(|e| format!("解析测试版本信息失败：{e}"))?;
+        releases.into_iter().find(|item| {
+            item.get("prerelease").and_then(|v| v.as_bool()) == Some(true)
+                && item.get("tag_name").and_then(|v| v.as_str())
+                    .is_some_and(|tag| tag.starts_with("test-v"))
+        })
+    } else {
+        let response = http
+            .get(format!("https://api.github.com/repos/{REPOSITORY}/releases/latest"))
+            .send()
+            .map_err(|e| format!("检查更新失败：{e}"))?;
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let response = response.error_for_status()
+            .map_err(|e| format!("读取 GitHub Release 失败：{e}"))?;
+        Some(response.json().map_err(|e| format!("解析版本信息失败：{e}"))?)
+    };
+    let Some(release) = release else {
         return Ok(None);
-    }
-    let response = response.error_for_status().map_err(|e| format!("读取 GitHub Release 失败：{e}"))?;
-    let release: serde_json::Value = response.json().map_err(|e| format!("解析版本信息失败：{e}"))?;
+    };
     let tag = release.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
-    let version = tag.strip_prefix('v').unwrap_or(tag);
+    let version = if option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test") {
+        tag.strip_prefix("test-v").unwrap_or("")
+    } else {
+        tag.strip_prefix('v').unwrap_or(tag)
+    };
     if !valid_version(version) {
         return Err("GitHub Release 的版本号格式无效。".into());
     }
