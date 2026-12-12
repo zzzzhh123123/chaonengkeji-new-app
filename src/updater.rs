@@ -120,7 +120,13 @@ try {
     if (Test-Path $target) { Move-Item -LiteralPath $target -Destination $backup -Force }
     try {
         Move-Item -LiteralPath $staged -Destination $target -Force
-        Start-Process -FilePath $target
+        $newProcess = Start-Process -FilePath $target -PassThru
+        Start-Sleep -Seconds 10
+        $newProcess.Refresh()
+        if ($newProcess.HasExited) {
+            throw "新版本启动后很快退出，正在恢复旧版本。"
+        }
+        # Keep the old executable until the new process has remained alive.
         Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
     } catch {
         if (Test-Path $target) { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }
