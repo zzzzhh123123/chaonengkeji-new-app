@@ -2,7 +2,6 @@ use reqwest::blocking::Client;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
-    path::PathBuf,
     process::{Command, Stdio},
     time::Duration,
 };
