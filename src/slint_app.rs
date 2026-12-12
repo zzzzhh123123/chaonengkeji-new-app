@@ -716,6 +716,9 @@ pub fn run() {
         });
     }
 
+    // Check the latest stable version in the background on every launch.
+    app.invoke_update_check_requested();
+
     // Initial refresh is performed only when enabled in local settings.
     if settings.auto_refresh {
         app.invoke_refresh_requested();
