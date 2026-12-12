@@ -29,7 +29,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shel
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.13"
 jni = "0.21.0"
-paste = "0.21"
+paste = "1.0.15"
 tao = "0.37"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
