@@ -27,11 +27,21 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist/Chaonengkeji-Test | Out-Null
           Copy-Item target/release/chaonengkeji.exe dist/Chaonengkeji-Test/chaonengkeji.exe
           @'
+          @echo off
+          set "APPDATA=%USERPROFILE%\AppData\Roaming\Chaonengkeji-Test"
+          if not exist "%APPDATA%" mkdir "%APPDATA%"
+          start "" "%~dp0chaonengkeji.exe"
+          '@ | Set-Content -Encoding ASCII dist/Chaonengkeji-Test/运行测试版.bat
+          @'
           超能科技 Windows 客户端 - 更新器测试版
 
           此程序仅连接独立测试更新通道，不会接收正式版更新。
-          请解压到独立测试目录运行，不要覆盖日常使用的正式版。
-          设置和投稿草稿仍使用当前 Windows 用户的 %APPDATA%\\Chaonengkeji 目录。
+          请解压到独立测试目录，并通过“运行测试版.bat”启动。
+          启动脚本会将测试版设置和投稿草稿隔离保存到：
+          %USERPROFILE%\AppData\Roaming\Chaonengkeji-Test
+
+          请勿直接双击 chaonengkeji.exe；直接运行 EXE 会使用当前 Windows 用户的默认 APPDATA 目录。
+          独立测试目录中的文件不要覆盖日常使用的正式版。
           '@ | Set-Content -Encoding UTF8 dist/Chaonengkeji-Test/测试说明.txt
           Compress-Archive -Path dist/Chaonengkeji-Test -DestinationPath dist/Chaonengkeji-Test-Windows-x64.zip -Force
           $exeHash = (Get-FileHash target/release/chaonengkeji.exe -Algorithm SHA256).Hash.ToLower()
