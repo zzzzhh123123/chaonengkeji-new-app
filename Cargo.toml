@@ -1,6 +1,6 @@
 [package]
 name = "chaonengkeji-native"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 publish = false
 description = "超能科技 Slint 原生客户端，网站显示模块使用 Wry WebView"
