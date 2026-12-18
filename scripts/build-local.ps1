@@ -6,7 +6,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot = Split-Path -Parent $PSScriptRoot
 $TargetDir = "G:\rust-cache\target"
 $DistDir = Join-Path $RepoRoot "dist\local-$Channel"
 
@@ -103,7 +103,8 @@ $ZipName = if ($Channel -eq "test") {
 } else {
     "Chaonengkeji-Windows-x64-v$Version.zip"
 }
-$ZipPath = Join-Path $DistDir $ZipName
+$ZipPath = Join-Path (Split-Path -Parent $DistDir) $ZipName
+if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 Compress-Archive -Path (Join-Path $DistDir "*") -DestinationPath $ZipPath -Force
 
 Write-Host "\`n===== 构建完成 =====" -ForegroundColor Green
