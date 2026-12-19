@@ -1,0 +1,23 @@
+name: Runner allocation diagnostic
+
+on:
+  push:
+    branches:
+      - fix/updater-0.2.2-clean
+  pull_request:
+    branches:
+      - feature/automatic-updates
+
+permissions:
+  contents: read
+
+jobs:
+  runner-diagnostic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Confirm runner started
+        run: echo "Runner started successfully on ${{ matrix.os }}"
