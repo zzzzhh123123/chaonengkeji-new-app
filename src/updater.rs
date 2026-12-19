@@ -74,11 +74,11 @@ pub fn check_latest() -> Result<Option<AvailableUpdate>, String> {
         .get("tag_name")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    let version = if option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test") {
-        tag.strip_prefix("test-v").unwrap_or("")
-    } else {
-        tag.strip_prefix('v').unwrap_or(tag)
-    };
+    let version = release_version(
+        tag,
+        option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test"),
+    )
+    .unwrap_or("");
     if !valid_version(version) {
         return Err("GitHub Release 的版本号格式无效。".into());
     }
@@ -110,6 +110,26 @@ pub fn check_latest() -> Result<Option<AvailableUpdate>, String> {
         exe_url,
         sha256_url,
     }))
+}
+
+fn release_version(tag: &str, test_channel: bool) -> Option<&str> {
+    if test_channel {
+        tag.strip_prefix("test-v")
+    } else {
+        tag.strip_prefix('v')
+    }
+}
+
+fn parse_sha256(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        let hash = fields.next()?;
+        if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            Some(hash.to_ascii_lowercase())
+        } else {
+            None
+        }
+    })
 }
 
 fn valid_version(value: &str) -> bool {
@@ -149,17 +169,7 @@ pub fn download_and_launch(update: &AvailableUpdate) -> Result<(), String> {
         .map_err(|e| format!("下载校验文件失败：{e}"))?
         .text()
         .map_err(|e| format!("读取校验文件失败：{e}"))?;
-    let expected = sha_text
-        .lines()
-        .find_map(|line| {
-            let mut fields = line.split_whitespace();
-            let hash = fields.next()?;
-            if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
-                Some(hash.to_ascii_lowercase())
-            } else {
-                None
-            }
-        })
+    let expected = parse_sha256(&sha_text)
         .ok_or("校验文件中没有有效的 SHA-256。")?;
 
     let bytes = http
@@ -298,4 +308,40 @@ fs::write(&script_path, script_bytes)
 
 pub fn current_version() -> &'static str {
     CURRENT_VERSION
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stable_channel_accepts_only_v_tags() {
+        assert_eq!(release_version("v0.2.3", false), Some("0.2.3"));
+        assert_eq!(release_version("test-v0.2.3", false), None);
+    }
+
+    #[test]
+    fn test_channel_accepts_only_test_v_tags() {
+        assert_eq!(release_version("test-v0.2.3", true), Some("0.2.3"));
+        assert_eq!(release_version("v0.2.3", true), None);
+    }
+
+    #[test]
+    fn versions_are_validated_and_compared() {
+        assert!(valid_version("0.2.3"));
+        assert!(!valid_version("0.2"));
+        assert!(!valid_version("0.x.3"));
+        assert_eq!(compare_versions("0.2.3", "0.2.2"), 1);
+        assert_eq!(compare_versions("0.2.2", "0.2.2"), 0);
+        assert_eq!(compare_versions("0.2.1", "0.2.2"), -1);
+    }
+
+    #[test]
+    fn sha256_parser_accepts_hash_and_rejects_invalid_text() {
+        let hash = "A".repeat(64);
+        assert_eq!(parse_sha256(&format!("{hash}  chaonengkeji.exe")), Some("a".repeat(64)));
+        assert_eq!(parse_sha256("not-a-hash"), None);
+        assert_eq!(parse_sha256(&"a".repeat(63)), None);
+    }
 }
