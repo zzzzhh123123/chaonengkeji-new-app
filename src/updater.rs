@@ -200,13 +200,18 @@ $ErrorActionPreference = 'Stop'
 $log = Join-Path (Split-Path $args[1]) 'install-update.log'
 
 function Write-Log([string]$message) {
-    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
-    $encoding = [System.Text.UTF8Encoding]::new($true)
-    [System.IO.File]::AppendAllText(
-        $log,
-        $line + [Environment]::NewLine,
-        $encoding
-    )
+    try {
+        $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
+        $encoding = [System.Text.UTF8Encoding]::new($true)
+        [System.IO.File]::AppendAllText(
+            $log,
+            $line + [Environment]::NewLine,
+            $encoding
+        )
+    }
+    catch {
+        # Logging is best-effort and must never interrupt installation or rollback.
+    }
 }
 
 try {
@@ -238,10 +243,10 @@ try {
         throw "旧版本备份文件已存在，为保护备份，取消本次更新：$backup"
     }
 
-    Move-Item -LiteralPath $target -Destination $backup -Force
-    Write-Log "旧程序已备份。"
-
     try {
+        Move-Item -LiteralPath $target -Destination $backup -Force
+        Write-Log "旧程序已备份。"
+
         Move-Item -LiteralPath $staged -Destination $target -Force
         Write-Log "新程序已替换。"
 
@@ -264,11 +269,10 @@ try {
     catch {
         Write-Log "替换或启动失败：$($_ | Out-String)"
 
-        if (Test-Path -LiteralPath $target) {
-            Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
-        }
-
         if (Test-Path -LiteralPath $backup) {
+            if (Test-Path -LiteralPath $target) {
+                Remove-Item -LiteralPath $target -Force -ErrorAction Stop
+            }
             Move-Item -LiteralPath $backup -Destination $target -Force
             Write-Log "旧程序已恢复。"
         }
