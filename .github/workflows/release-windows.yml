@@ -3,10 +3,10 @@ name: Publish Windows release
 on:
   push:
     tags:
-      - "v*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release-windows:
@@ -41,11 +41,25 @@ jobs:
           "$exeHash  chaonengkeji.exe" | Set-Content -Encoding ASCII dist/sha256.txt
           Copy-Item target/release/chaonengkeji.exe dist/chaonengkeji.exe
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            dist/chaonengkeji.exe
-            dist/sha256.txt
-            dist/Chaonengkeji-Windows-x64.zip
+      - name: Publish to dedicated updates repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_REPO_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
+            throw "Missing repository secret UPDATES_REPO_TOKEN. Add a fine-grained token with Contents: Read and write access to zzzzhh123123/chaonengkeji-updates."
+          }
+
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch '^v[0-9]+\\.[0-9]+\\.[0-9]+$') {
+            throw "Refusing to publish a non-stable version tag: $tag"
+          }
+
+          gh release create $tag `
+            dist/chaonengkeji.exe `
+            dist/sha256.txt `
+            dist/Chaonengkeji-Windows-x64.zip `
+            --repo zzzzhh123123/chaonengkeji-updates `
+            --title "超能科技 $tag" `
+            --notes "Windows x64 稳定版。下载后运行 chaonengkeji.exe。SHA-256 校验值见 sha256.txt。" `
+            --latest
