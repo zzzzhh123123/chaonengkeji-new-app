@@ -51,19 +51,7 @@ jobs:
           }
 
           $tag = $env:GITHUB_REF_NAME
-          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+) {
-            throw "Refusing to publish a non-stable version tag: $tag"
-          }
-
-          gh release create $tag `
-            dist/chaonengkeji.exe `
-            dist/sha256.txt `
-            dist/Chaonengkeji-Windows-x64.zip `
-            --repo zzzzhh123123/chaonengkeji-updates `
-            --title "超能科技 $tag" `
-            --notes "Windows x64 稳定版。下载后运行 chaonengkeji.exe。SHA-256 校验值见 sha256.txt。" `
-            --latest
-) {
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
             throw "Refusing to publish a non-stable version tag: $tag"
           }
 
