@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/slint-native-hybrid-ui
+      - feature/automatic-updates
 
 jobs:
   windows-build:
