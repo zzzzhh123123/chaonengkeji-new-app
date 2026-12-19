@@ -4,9 +4,13 @@ on:
   push:
     branches:
       - feature/slint-native-hybrid-ui
+      - feature/automatic-updates
+      - fix/updater-0.2.2-clean
   pull_request:
     branches:
       - main
+      - feature/slint-native-hybrid-ui
+      - feature/automatic-updates
 
 jobs:
   windows-build:
@@ -18,6 +22,14 @@ jobs:
 
       - name: Check Windows client
         run: cargo check
+
+      - name: Run updater unit tests
+        run: cargo test --lib
+
+      - name: Check test-channel build configuration
+        run: cargo check
+        env:
+          CHAONENGKEJI_UPDATE_CHANNEL: test
 
       - name: Build Windows release executable
         run: cargo build --release

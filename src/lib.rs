@@ -4,6 +4,8 @@ mod api;
 mod models;
 #[cfg(windows)]
 mod slint_app;
+#[cfg(windows)]
+mod updater;
 
 #[cfg(not(windows))]
 mod web_shell;

@@ -644,6 +644,63 @@ pub fn run() {
         }
     });
 
+
+    // Check the latest stable GitHub Release without blocking the UI.
+    {
+        let weak = app.as_weak();
+        let available = Arc::new(Mutex::new(None::<crate::updater::AvailableUpdate>));
+        let check_slot = available.clone();
+        app.on_update_check_requested(move || {
+            let weak = weak.clone();
+            let slot = check_slot.clone();
+            if let Some(app) = weak.upgrade() {
+                app.set_update_status("正在检查 GitHub 最新稳定版……".into());
+                app.set_update_version("".into());
+                app.set_update_notes("".into());
+            }
+            std::thread::spawn(move || {
+                let result = crate::updater::check_latest();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(app) = weak.upgrade() {
+                        match result {
+                            Ok(Some(update)) => {
+                                app.set_update_status("发现新版本。请阅读更新说明后，点击“立即更新”。".into());
+                                app.set_update_version(format!("可更新至 v{}", update.version).into());
+                                app.set_update_notes(update.notes.clone().into());
+                                if let Ok(mut saved) = slot.lock() { *saved = Some(update); }
+                            }
+                            Ok(None) => {
+                                app.set_update_status(format!("当前已是最新稳定版 v{}。", crate::updater::current_version()).into());
+                                if let Ok(mut saved) = slot.lock() { *saved = None; }
+                            }
+                            Err(error) => app.set_update_status(error.into()),
+                        }
+                    }
+                });
+            });
+        });
+        let weak = app.as_weak();
+        app.on_update_install_requested(move || {
+            let weak = weak.clone();
+            let update = available.lock().ok().and_then(|slot| slot.clone());
+            let Some(update) = update else {
+                if let Some(app) = weak.upgrade() { app.set_update_status("请先检查更新。".into()); }
+                return;
+            };
+            if let Some(app) = weak.upgrade() {
+                app.set_update_status("正在下载并校验更新；校验通过后将自动重启……".into());
+            }
+            std::thread::spawn(move || {
+                let result = crate::updater::download_and_launch(&update);
+                if let Err(error) = result {
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(app) = weak.upgrade() { app.set_update_status(error.into()); }
+                    });
+                }
+            });
+        });
+    }
+
     // Persist local appearance and startup-sync preferences in %APPDATA%.
     {
         let weak = app.as_weak();
@@ -658,6 +715,9 @@ pub fn run() {
             }
         });
     }
+
+    // Check the latest stable version in the background on every launch.
+    app.invoke_update_check_requested();
 
     // Initial refresh is performed only when enabled in local settings.
     if settings.auto_refresh {
