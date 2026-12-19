@@ -22,6 +22,9 @@ jobs:
       - name: Check Windows client
         run: cargo check
 
+      - name: Run updater unit tests
+        run: cargo test --lib
+
       - name: Build Windows release executable
         run: cargo build --release
 
