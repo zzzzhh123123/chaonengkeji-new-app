@@ -26,6 +26,11 @@ jobs:
       - name: Run updater unit tests
         run: cargo test --lib
 
+      - name: Check test-channel build configuration
+        run: cargo check
+        env:
+          CHAONENGKEJI_UPDATE_CHANNEL: test
+
       - name: Build Windows release executable
         run: cargo build --release
 
