@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-const REPOSITORY: &str = "zzzzhh123123/chaonengkeji-new-app";
+const REPOSITORY: &str = "zzzzhh123123/chaonengkeji-updates";
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone, Debug)]
@@ -26,42 +26,107 @@ fn client() -> Result<Client, String> {
 }
 
 pub fn check_latest() -> Result<Option<AvailableUpdate>, String> {
-    let response = client()?
-        .get(format!("https://api.github.com/repos/{REPOSITORY}/releases/latest"))
-        .send()
-        .map_err(|e| format!("检查更新失败：{e}"))?;
-    if response.status() == reqwest::StatusCode::NOT_FOUND {
+    let http = client()?;
+    // Test builds only inspect explicitly marked prereleases. Stable builds continue
+    // to use GitHub's latest-release endpoint and can never see the test channel.
+    let release = if option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test") {
+        let response = http
+            .get(format!(
+                "https://api.github.com/repos/{REPOSITORY}/releases?per_page=30"
+            ))
+            .send()
+            .map_err(|e| format!("检查测试更新失败：{e}"))?
+            .error_for_status()
+            .map_err(|e| format!("读取测试 Release 失败：{e}"))?;
+        let releases: Vec<serde_json::Value> = response
+            .json()
+            .map_err(|e| format!("解析测试版本信息失败：{e}"))?;
+        releases.into_iter().find(|item| {
+            item.get("prerelease").and_then(|v| v.as_bool()) == Some(true)
+                && item
+                    .get("tag_name")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|tag| tag.starts_with("test-v"))
+        })
+    } else {
+        let response = http
+            .get(format!(
+                "https://api.github.com/repos/{REPOSITORY}/releases/latest"
+            ))
+            .send()
+            .map_err(|e| format!("检查更新失败：{e}"))?;
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let response = response
+            .error_for_status()
+            .map_err(|e| format!("读取 GitHub Release 失败：{e}"))?;
+        Some(
+            response
+                .json()
+                .map_err(|e| format!("解析版本信息失败：{e}"))?,
+        )
+    };
+    let Some(release) = release else {
         return Ok(None);
-    }
-    let response = response.error_for_status().map_err(|e| format!("读取 GitHub Release 失败：{e}"))?;
-    let release: serde_json::Value = response.json().map_err(|e| format!("解析版本信息失败：{e}"))?;
-    let tag = release.get("tag_name").and_then(|v| v.as_str()).unwrap_or("");
-    let version = tag.strip_prefix('v').unwrap_or(tag);
+    };
+    let tag = release
+        .get("tag_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let version = if option_env!("CHAONENGKEJI_UPDATE_CHANNEL") == Some("test") {
+        tag.strip_prefix("test-v").unwrap_or("")
+    } else {
+        tag.strip_prefix('v').unwrap_or(tag)
+    };
     if !valid_version(version) {
         return Err("GitHub Release 的版本号格式无效。".into());
     }
     if compare_versions(version, CURRENT_VERSION) <= 0 {
         return Ok(None);
     }
-    let assets = release.get("assets").and_then(|v| v.as_array()).ok_or("Release 缺少文件列表。")?;
-    let asset_url = |name: &str| assets.iter().find(|asset|
-        asset.get("name").and_then(|v| v.as_str()) == Some(name)
-    ).and_then(|asset| asset.get("browser_download_url")).and_then(|v| v.as_str()).map(str::to_owned);
+    let assets = release
+        .get("assets")
+        .and_then(|v| v.as_array())
+        .ok_or("Release 缺少文件列表。")?;
+    let asset_url = |name: &str| {
+        assets
+            .iter()
+            .find(|asset| asset.get("name").and_then(|v| v.as_str()) == Some(name))
+            .and_then(|asset| asset.get("browser_download_url"))
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+    };
     let exe_url = asset_url("chaonengkeji.exe").ok_or("Release 缺少 chaonengkeji.exe。")?;
     let sha256_url = asset_url("sha256.txt").ok_or("Release 缺少 sha256.txt 校验文件。")?;
-    let notes = release.get("body").and_then(|v| v.as_str()).unwrap_or("此版本未提供更新说明。").to_string();
-    Ok(Some(AvailableUpdate { version: version.to_string(), notes, exe_url, sha256_url }))
+    let notes = release
+        .get("body")
+        .and_then(|v| v.as_str())
+        .unwrap_or("此版本未提供更新说明。")
+        .to_string();
+    Ok(Some(AvailableUpdate {
+        version: version.to_string(),
+        notes,
+        exe_url,
+        sha256_url,
+    }))
 }
 
 fn valid_version(value: &str) -> bool {
     let core = value.split('-').next().unwrap_or("");
     let parts: Vec<_> = core.split('.').collect();
-    parts.len() == 3 && parts.iter().all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn compare_versions(left: &str, right: &str) -> i8 {
     let parse = |v: &str| -> Vec<u64> {
-        v.split('.').take(3).map(|p| p.parse().unwrap_or(0)).collect()
+        v.split('.')
+            .take(3)
+            .map(|p| p.parse().unwrap_or(0))
+            .collect()
     };
     let a = parse(left);
     let b = parse(right);
@@ -77,22 +142,34 @@ fn compare_versions(left: &str, right: &str) -> i8 {
 
 pub fn download_and_launch(update: &AvailableUpdate) -> Result<(), String> {
     let http = client()?;
-    let sha_text = http.get(&update.sha256_url).send()
+    let sha_text = http
+        .get(&update.sha256_url)
+        .send()
         .and_then(reqwest::blocking::Response::error_for_status)
         .map_err(|e| format!("下载校验文件失败：{e}"))?
-        .text().map_err(|e| format!("读取校验文件失败：{e}"))?;
-    let expected = sha_text.lines().find_map(|line| {
-        let mut fields = line.split_whitespace();
-        let hash = fields.next()?;
-        if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
-            Some(hash.to_ascii_lowercase())
-        } else { None }
-    }).ok_or("校验文件中没有有效的 SHA-256。")?;
+        .text()
+        .map_err(|e| format!("读取校验文件失败：{e}"))?;
+    let expected = sha_text
+        .lines()
+        .find_map(|line| {
+            let mut fields = line.split_whitespace();
+            let hash = fields.next()?;
+            if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+                Some(hash.to_ascii_lowercase())
+            } else {
+                None
+            }
+        })
+        .ok_or("校验文件中没有有效的 SHA-256。")?;
 
-    let bytes = http.get(&update.exe_url).send()
+    let bytes = http
+        .get(&update.exe_url)
+        .header(reqwest::header::ACCEPT_ENCODING, "identity")
+        .send()
         .and_then(reqwest::blocking::Response::error_for_status)
         .map_err(|e| format!("下载更新失败：{e}"))?
-        .bytes().map_err(|e| format!("读取更新文件失败：{e}"))?;
+        .bytes()
+        .map_err(|e| format!("读取更新文件失败：{e}"))?;
     if bytes.len() < 1024 * 1024 {
         return Err("下载文件大小异常，已取消更新。".into());
     }
@@ -110,44 +187,115 @@ pub fn download_and_launch(update: &AvailableUpdate) -> Result<(), String> {
     let script_path = temp_dir.join("install-update.ps1");
     let script = r#"
 $ErrorActionPreference = 'Stop'
-$parentPid = [int]$args[0]
-$staged = $args[1]
-$target = $args[2]
-$backup = "$target.previous"
+$log = Join-Path (Split-Path $args[1]) 'install-update.log'
+
+function Write-Log([string]$message) {
+    $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
+    $encoding = [System.Text.UTF8Encoding]::new($true)
+    [System.IO.File]::AppendAllText(
+        $log,
+        $line + [Environment]::NewLine,
+        $encoding
+    )
+}
+
 try {
-    Wait-Process -Id $parentPid -ErrorAction SilentlyContinue
-    if (Test-Path $backup) { Remove-Item -LiteralPath $backup -Force }
-    if (Test-Path $target) { Move-Item -LiteralPath $target -Destination $backup -Force }
+    $parentPid = [int]$args[0]
+    $staged = $args[1]
+    $target = $args[2]
+    $backup = "$target.previous"
+
+    Write-Log "安装脚本启动。PID=$parentPid"
+    Write-Log "Staged=$staged"
+    Write-Log "Target=$target"
+
+    if (-not (Test-Path -LiteralPath $staged)) {
+        throw "更新文件不存在：$staged"
+    }
+
+    if (-not (Test-Path -LiteralPath $target)) {
+        throw "目标程序不存在：$target"
+    }
+
+    Wait-Process -Id $parentPid -Timeout 60 -ErrorAction SilentlyContinue
+    Write-Log "等待旧程序结束完成。"
+
+    if (Get-Process -Id $parentPid -ErrorAction SilentlyContinue) {
+        throw "旧程序仍在运行，无法替换。"
+    }
+
+    if (Test-Path -LiteralPath $backup) {
+        throw "旧版本备份文件已存在，为保护备份，取消本次更新：$backup"
+    }
+
+    Move-Item -LiteralPath $target -Destination $backup -Force
+    Write-Log "旧程序已备份。"
+
     try {
         Move-Item -LiteralPath $staged -Destination $target -Force
-        $newProcess = Start-Process -FilePath $target -PassThru
+        Write-Log "新程序已替换。"
+
+        $newProcess = Start-Process `
+            -FilePath $target `
+            -WorkingDirectory (Split-Path $target) `
+            -PassThru
+
+        Write-Log "新程序已启动。PID=$($newProcess.Id)"
         Start-Sleep -Seconds 10
         $newProcess.Refresh()
+
         if ($newProcess.HasExited) {
-            throw "新版本启动后很快退出，正在恢复旧版本。"
+            throw "新版本启动后退出，正在恢复旧版本。"
         }
-        # Keep the old executable until the new process has remained alive.
+
         Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
-    } catch {
-        if (Test-Path $target) { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }
-        if (Test-Path $backup) { Move-Item -LiteralPath $backup -Destination $target -Force }
+        Write-Log "更新成功。"
+    }
+    catch {
+        Write-Log "替换或启动失败：$($_ | Out-String)"
+
+        if (Test-Path -LiteralPath $target) {
+            Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        }
+
+        if (Test-Path -LiteralPath $backup) {
+            Move-Item -LiteralPath $backup -Destination $target -Force
+            Write-Log "旧程序已恢复。"
+        }
+
         throw
     }
-} catch {
+}
+catch {
+    Write-Log "安装失败：$($_ | Out-String)"
     exit 1
 }
 "#;
-    fs::write(&script_path, script).map_err(|e| format!("无法准备安装程序：{e}"))?;
+    let mut script_bytes = vec![0xEF, 0xBB, 0xBF];
+script_bytes.extend_from_slice(script.as_bytes());
+fs::write(&script_path, script_bytes)
+    .map_err(|e| format!("无法准备安装程序：{e}"))?;
     let pid = std::process::id().to_string();
     Command::new("powershell.exe")
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+        ])
         .arg(&script_path)
         .arg(pid)
         .arg(&staged)
         .arg(&target)
-        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
-        .spawn().map_err(|e| format!("无法启动更新安装程序：{e}"))?;
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("无法启动更新安装程序：{e}"))?;
     std::process::exit(0);
 }
 
-pub fn current_version() -> &'static str { CURRENT_VERSION }
+pub fn current_version() -> &'static str {
+    CURRENT_VERSION
+}
