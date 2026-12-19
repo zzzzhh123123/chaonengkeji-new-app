@@ -5,6 +5,7 @@ on:
     branches:
       - feature/slint-native-hybrid-ui
       - feature/automatic-updates
+      - fix/updater-0.2.2-clean
   pull_request:
     branches:
       - main
